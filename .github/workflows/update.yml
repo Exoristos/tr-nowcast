@@ -67,9 +67,11 @@ jobs:
           # değişirse veri değişmese bile push'lanır: ok:false veren model
           # sonraki koşumda iyileşirse düzeltilmiş çıktı haftalarca donup
           # kalmaz (Review Focus 3). JSON olmayan dosyalar (parquet) ham
-          # bayt karşılaştırmasıyla anlamlı sayılır. Çıkış 1 = anlamlı değişim.
-          if python3 - <<'PY'
-          import json, subprocess, sys
+          # bayt karşılaştırmasıyla anlamlı sayılır. Sonuç metin olarak döner:
+          # çıkış kodu kullanılınca hem yön karışmıştı (Kasım-Aralık 2026 verisi
+          # commit'lenmedi) hem de betiğin çökmesi 'değişim yok' sanılıyordu.
+          SONUC=$(python3 - <<'PY'
+          import json, subprocess
 
           UCUCU = {"generated_at", "cutoff_date", "last_fetched", "zaman"}
 
@@ -100,9 +102,10 @@ jobs:
               if onemli:
                   break
 
-          sys.exit(1 if onemli else 0)
+          print('degisti' if onemli else 'ayni')
           PY
-          then
+          )
+          if [ "$SONUC" = degisti ]; then
             git commit -m "chore: otomatik veri güncellemesi"
             git push
           else

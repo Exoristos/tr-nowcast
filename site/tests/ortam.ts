@@ -19,9 +19,8 @@ export function mockEnv(
     "/meta.json": veri.meta,
     "/series/tufe_aylik.json": veri.seriler?.[0],
     "/": "<html>yer tutucu</html>",
-    "/m/": "<html>mobil</html>",
     "/en/": "<html>ingilizce</html>",
-    "/site.js": "export {}",
+    "/sayfa.js": "export {}",
   };
   if (opsiyon.seriYok) delete dosyalar["/series/tufe_aylik.json"];
   return {

@@ -1,6 +1,6 @@
-# site/ — Cloudflare Worker (assets + mobil yönlendirme + `/api/sohbet`)
+# site/ — Cloudflare Worker (assets + `/api/sohbet`)
 
-Worker statik dosyaları servis eder, mobil tarayıcıyı `/m/`'ye yönlendirir ve
+Worker statik dosyaları servis eder ve
 sohbet endpoint'i barındırır (`src/worker.ts`, `src/prompt.ts`, `src/dogrula.ts`).
 Veri kaynağı `trnowcast export` çıktısı (`data/site/`); veri güncellemesi = yeni
 commit, deploy `.github/workflows/deploy-site.yml` ile workers.dev'e yapılır.
@@ -9,11 +9,10 @@ commit, deploy `.github/workflows/deploy-site.yml` ile workers.dev'e yapılır.
 
 - `wrangler.jsonc` — worker yapılandırması (assets kökü: `assets_root/`, `ai` binding,
   `workers_dev: true`; MOCK var'ı kaldırıldı — sohbet canlı)
-- `src/worker.ts` — fetch handler: mobil UA yönlendirme + assets passthrough + `POST /api/sohbet`
+- `src/worker.ts` — fetch handler: assets passthrough + `POST /api/sohbet`
 - `src/prompt.ts` — prompt derleyici, konu sınıflandırıcılar, sabit red şablonları
 - `src/dogrula.ts` — çıkış sayı doğrulama katmanı (guardrail)
-- `assets_root/index.html` — yer tutucu sayfa (görsel önyüz sonraki fazda);
-  commit'lenir, böylece taze checkout'ta wrangler dry-run statik dosya bulur
+- `assets_root/index.html`, `en/index.html` — "Önce sen söyle" sayfası (`oyun.js` tahmin oyunu, `sayfa.js` canlı veri ve sohbet)
 - `assets_root/` içindeki JSON/series dosyaları — `trnowcast export` deploy
   öncesi günceller; `assets_root/` tamamen git izlemesindedir (Stitch kaynak
   sayfaları + CI'nin kopyaladığı site verisi birlikte commit'lenir,
@@ -45,13 +44,9 @@ yüklenemedi/şema dışı).
 | Veri-dışı red | Veride olmayan konu sorulursa cevap veri-dışı red kalıbıyla döner (`kaynak: "red"`); bağlama veri-dışı sayı sızmaz |
 | MOCK=1 | LLM çağrısı hiç yapılmaz: veri sorusunda derlenen bağlam özeti, aksi halde veri-dışı red döner (CI/yerel testler bununla koşar) |
 
-## Mobil UA yönlendirme
+## Eski mobil adres
 
-TR masaüstü sayfası (`/` ve `/index.html`) mobil tarayıcı User-Agent'ı ile
-istendiğinde `/m/`'ye 302 ile yönlendirilir. `/m/` yol koşula uymadığı için
-kendine 302 atmaz (döngü yok); `/en/` ve varlıklar (`/site.js` vb.)
-yönlendirilmez. TR mobil sayfası yoktur — `/m/` EN mobildir; bilinen boşluk,
-footer'daki link ile masaüstüne döner.
+Sayfa her ekrana uyar. `/m/` bağlantıları 308 ile ana sayfaya gider.
 
 ## Deploy (workers.dev önizlemesi)
 
@@ -70,6 +65,8 @@ Deploy sonrası smoke: `curl -s -o /dev/null -w '%{http_code}' <URL>/` → 200 v
 `curl -s <URL>/nowcast.json` → 200 beklenir.
 
 ## Playwright kanıtı (docs/kanit/)
+
+`kanit.py` 2026-12 öncesi sayfanın öğelerini arar; yeni sayfada çalışmaz.
 
 Ekran görüntüleri ve gerçek sayı kontrolleri `kanit.py` ile üretilir; script
 varsayılan olarak yukarıdaki canlı URL'e bağlanır, başka URL argümanla verilir:

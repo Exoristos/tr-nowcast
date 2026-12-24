@@ -1,61 +1,61 @@
 {
-  "generated_at": "2026-11-08",
-  "cutoff_date": "2026-11-08",
-  "target_month": "2026-11",
+  "generated_at": "2026-12-24",
+  "cutoff_date": "2026-12-24",
+  "target_month": "2026-12",
   "forecasts": [
     {
       "model": "naive",
-      "point": 2.5796108722582645,
-      "lower": 0.9221881314975982,
-      "upper": 4.237033613018931,
+      "point": 1.1081906656247753,
+      "lower": -0.5015328979435019,
+      "upper": 2.7179142291930525,
       "ok": true,
       "error": null
     },
     {
       "model": "seasonal_naive",
-      "point": 0.8650220546492449,
-      "lower": -0.8013802174264129,
-      "upper": 2.5314243267249026,
+      "point": 0.8874639613739577,
+      "lower": -0.772272726196932,
+      "upper": 2.5472006489448473,
       "ok": true,
       "error": null
     },
     {
       "model": "arima",
-      "point": 2.1844580923980366,
-      "lower": 0.20117143598279452,
-      "upper": 4.167744748813279,
+      "point": 1.3052930789606756,
+      "lower": -0.6459561526526325,
+      "upper": 3.256542310573984,
       "ok": true,
       "error": null
     },
     {
       "model": "ets",
-      "point": 2.1843539017489477,
-      "lower": 0.11325453487015213,
-      "upper": 4.255453268627743,
+      "point": 1.802565815948354,
+      "lower": -0.21800847999375628,
+      "upper": 3.8231401118904644,
       "ok": true,
       "error": null
     },
     {
       "model": "chronos2_uni",
-      "point": 1.6589463949203491,
-      "lower": 0.8740136027336121,
-      "upper": 2.8828604221343994,
+      "point": 1.1537444591522217,
+      "lower": 0.5340626239776611,
+      "upper": 2.0589091777801514,
       "ok": true,
       "error": null
     },
     {
       "model": "timesfm3_mv",
-      "point": 1.6925066709518433,
-      "lower": 0.6708962917327881,
-      "upper": 3.0677525997161865,
+      "point": 1.1879026889801025,
+      "lower": 0.3642362356185913,
+      "upper": 2.345862865447998,
       "ok": true,
       "error": null
     },
     {
       "model": "bridge",
-      "point": 2.2144972360973934,
-      "lower": 0.8478084978640559,
-      "upper": 3.581185974330731,
+      "point": 1.2048094549377382,
+      "lower": -0.05453426522465654,
+      "upper": 2.464153175100133,
       "ok": true,
       "error": null
     },
@@ -65,13 +65,13 @@
       "lower": null,
       "upper": null,
       "ok": false,
-      "error": "anket_pka: 2026-11 anket satırı kesitte yok — komşu ay satırı kullanılmaz (Review Focus 5)"
+      "error": "anket_pka: 2026-12 anket satırı kesitte yok — komşu ay satırı kullanılmaz (Review Focus 5)"
     }
   ],
   "yillik": {
-    "point": 31.466146748031253,
-    "lower": 29.51899503000388,
-    "upper": 33.26325289221612,
+    "point": 30.468977479908908,
+    "lower": 28.65623319161783,
+    "upper": 32.22161994224191,
     "temel": "son 11 gerçek ay + hedef tahmini"
   }
 }

@@ -1,0 +1,49 @@
+:root{--kagit:#fbfaf6;--murekkep:#17140c;--sari:#ffd60a;--kirmizi:#d9001b;--soluk:#5d584a;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{overflow-x:clip}html{scroll-behavior:smooth}
+body{margin:0;background:var(--kagit);color:var(--murekkep);font:400 18px/1.5 Archivo,Arial,sans-serif}
+h1,h2,h3,p,ul,ol{margin:0;padding:0}
+a{color:inherit;text-underline-offset:.2em}a:hover{color:var(--kirmizi)}
+:focus-visible{outline:3px solid var(--murekkep);outline-offset:3px}
+header,footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 28px;padding:12px clamp(20px,4vw,56px)}
+header a{display:inline-block;padding:10px 0;text-decoration:none;font-weight:600}header nav{display:flex;flex-wrap:wrap;gap:0 26px}header nav a{font-weight:500}
+h1,h2{font-stretch:68%;font-weight:800;font-size:clamp(52px,8.4vw,132px);line-height:.88;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:clamp(44px,6.4vw,104px)}h3{font-stretch:80%;font-weight:700;font-size:26px;line-height:1.15;margin-bottom:8px}
+section{padding:clamp(80px,11vw,160px) clamp(20px,4vw,56px) 0}
+#oyun{padding-top:14px;min-height:calc(100svh - 68px);display:flex;flex-direction:column}
+.ust{display:flex;flex-wrap:wrap;gap:12px 48px;align-items:end;justify-content:space-between}.ust p{max-width:400px}
+#sahne{position:relative;flex:1;min-height:330px;margin:18px calc(-1*clamp(20px,4vw,56px)) 0;overflow:hidden;touch-action:pan-x;cursor:ns-resize;user-select:none;-webkit-user-select:none}
+#c{position:absolute;inset:0;width:100%;height:100%}
+#etiket{position:absolute;inset:0 0 0 58%;background:var(--sari);padding:26px 28px 22px clamp(56px,6vw,96px);display:flex;flex-direction:column;justify-content:space-between;will-change:transform}
+#etiket i{position:absolute;left:18px;top:0;width:26px;height:26px;margin-top:-13px;border-radius:50%;background:var(--kagit);box-shadow:inset 0 0 0 4px var(--murekkep)}
+#etiket p:not(.fiyat){font-weight:600;font-size:clamp(17px,1.6vw,24px)}
+.fiyat{font-stretch:62%;font-weight:900;font-size:clamp(110px,min(22vw,44vh),400px);line-height:.78;letter-spacing:-.045em;white-space:nowrap;width:max-content;transform-origin:0 50%}
+.fiyat sup{font-size:.42em;line-height:0;vertical-align:.83em;letter-spacing:-.02em;margin-left:.04em}
+.kumanda{display:grid;grid-template-columns:auto minmax(140px,300px) auto minmax(0,1fr);gap:8px 22px;align-items:center;padding:16px 0 22px;min-height:96px}.kumanda label{font-weight:600}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--murekkep)}
+button{font:inherit;font-weight:700;min-height:50px;padding:0 26px;border:0;border-radius:3px;background:var(--murekkep);color:var(--kagit);cursor:pointer}button:hover{background:var(--kirmizi)}
+#sonuc{font-size:19px;line-height:1.35;max-width:36em}
+.buyuk{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(28px,5vw,80px);margin-top:48px;align-items:center}
+.etiket2{position:relative;background:var(--sari);padding:30px 34px 28px 84px;display:grid;gap:clamp(30px,4vw,56px);font-weight:600;clip-path:polygon(54px 0,100% 0,100% 100%,54px 100%,0 calc(100% - 64px),0 64px)}
+.etiket2 i{position:absolute;left:24px;top:50%;width:26px;height:26px;margin-top:-13px;border-radius:50%;background:var(--kagit)}
+.etiket2 .fiyat{font-size:clamp(130px,23vw,380px)}
+#hList{list-style:none;border-top:2px solid}#hList li{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:9px 0;border-bottom:1px solid #cfcabb}#hList b{font-stretch:75%;font-size:21px}
+#hNot{margin-top:16px;color:var(--soluk);font-size:16px}
+.yan{display:flex;flex-wrap:wrap;gap:22px 48px;justify-content:space-between;align-items:end;margin-top:30px}.yan p{max-width:560px}
+.sec{display:flex}.sec button{background:none;color:inherit;box-shadow:inset 0 0 0 2px var(--murekkep);border-radius:0;padding:0 20px}.sec button+button{margin-left:-2px}.sec button[aria-pressed=true]{background:var(--murekkep);color:var(--kagit)}
+#tablo{list-style:none;position:relative;height:calc(8*var(--s));--s:clamp(54px,5.6vw,78px);margin-top:36px}
+#tablo li{position:absolute;inset:0 0 auto;height:var(--s);transform:translateY(calc(var(--k)*var(--s)));transition:transform .7s cubic-bezier(.2,.8,.2,1);display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:20px;border-top:2px solid var(--murekkep);font-stretch:75%;font-weight:700;font-size:clamp(22px,3vw,44px);line-height:1}
+#tablo li::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--sari);transform-origin:0 0;transform:scaleX(var(--o));transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+#tablo span{padding-left:14px}#tablo b{padding-right:14px;font-weight:900}
+.uc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px clamp(28px,4vw,64px);margin-top:44px}
+form label{display:block;margin:36px 0 8px;font-weight:600}form div{display:flex}form input{flex:1;font:inherit;font-size:clamp(20px,2.4vw,34px);height:76px;padding:0 20px;border:3px solid var(--murekkep);border-right:0;border-radius:0;background:#fff;color:inherit}form button{border-radius:0;height:76px;font-size:22px}
+.ornek{display:flex;flex-wrap:wrap;gap:6px 24px;margin-top:8px}.ornek button{background:none;color:inherit;padding:0;text-decoration:underline;font-weight:500;min-height:44px}.ornek button:hover{color:var(--kirmizi)}
+#cevap{margin-top:14px;max-width:760px;font-size:21px;white-space:pre-wrap}
+footer{margin-top:clamp(90px,12vw,170px);padding-block:28px;background:var(--murekkep);color:var(--kagit)}footer a:hover{color:var(--sari)}
+@media(max-width:760px){
+body{font-size:16px}header{padding-block:6px}header nav{gap:0 18px;font-size:15px}#oyun{min-height:calc(100svh - 104px)}
+.ust{gap:10px}#sahne{min-height:300px;margin-top:12px}#etiket{left:44%;padding:16px 10px 14px 44px}#etiket i{left:10px;width:22px;height:22px}#etiket p:not(.fiyat){font-size:15px;line-height:1.25}#etiket .fiyat{font-size:clamp(84px,27vw,130px)}
+.kumanda{grid-template-columns:minmax(0,1fr) auto;min-height:150px;align-content:start}.kumanda label{position:absolute;clip-path:inset(50%)}#sonuc{grid-column:1/-1;font-size:16px;min-height:4em}
+.buyuk,.uc{grid-template-columns:minmax(0,1fr)}.etiket2{padding:24px 14px 22px 62px}.etiket2 .fiyat{font-size:39vw}.etiket2 i{left:20px}
+form input{height:60px}form button{height:60px;padding:0 20px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}#tablo li,#tablo li::before{transition:none}}

@@ -16,25 +16,17 @@ ekran görüntüleri (TR 1440, EN 1440, mobil 390×844) ve `kanit-log.txt`
 
 ### Ekran mimarisi
 
-Üç ekran, tek Worker: statik varlıklar + mobil UA yönlendirmesi + `POST /api/sohbet`
-(detay: [site/README.md](site/README.md)).
-
-| yol | dil | hedef |
-|---|---|---|
-| `/` | TR | masaüstü — ana sayfa |
-| `/en/` | EN | masaüstü — İngilizce sürüm |
-| `/m/` | EN | mobil — tek sayfa; TR mobil sayfa yok (bilinen boşluk, footer'dan masaüstüne dönüş) |
-
-Mobil tarayıcı User-Agent'ı ile `/` istenirse worker `/m/`'ye 302 atar; `/m/`
-kendine 302 atmaz (döngü yok). Dil yönlendirmesi yoktur (v1): `/` TR, `/en/` EN.
+Tek sayfa, iki dil, tek Worker: statik varlıklar + `POST /api/sohbet`
+(detay: [site/README.md](site/README.md)). `/` Türkçe, `/en/` İngilizce; ikisi de
+her ekrana uyar. Eski `/m/` adresi ana sayfaya gider.
 
 Veri akışı: CI ayın 3-8'inde `fetch` + `quality` + `nowcast` + `export` koşar;
 `trnowcast export` `nowcast.json`, `chart.json`, `series/*.json` ve parquet'ten
 özet istatistikleri (`scores.json`) üretip `site/assets_root/`'a kopyalar.
 Backtest arenası CI'da koşmaz — skorlar yerelde koşup repoya commit'lenen
 `data/processed/backtest_scores.parquet`'ten gelir (yukarıdaki «Model arenası»
-bölümü). Sayfalar açılışta same-origin fetch ile bu JSON'ları okur (`site.js`)
-ve DOM'u doldurur.
+bölümü). Sayfa güncel tahmini bu depodaki
+`data/site/nowcast.json`'dan okur; ulaşamazsa yayınla gelen kopyayı kullanır.
 
 ### Yöntem ve dürüstlük (site)
 

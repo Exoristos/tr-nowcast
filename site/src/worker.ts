@@ -1,4 +1,4 @@
-// site/src/worker.ts — assets servis + mobil UA yönlendirme + POST /api/sohbet.
+// site/src/worker.ts — assets servis + POST /api/sohbet.
 // MOCK kod yolu yalnız test ortamı içindir; deploy edilen worker'da MOCK var'ı
 // tanımlı değildir, sohbet canlı LLM'e gider (plan T27: MOCK kaldırıldı).
 import { dogrula } from "./dogrula";
@@ -45,23 +45,13 @@ function onekSoyu(pathname: string): { yol: string; onek: string } {
   return { yol: pathname, onek: "" };
 }
 
-// Mobil yönlendirme yalnız TR masaüstü sayfasından (/ ve /index.html) yapılır
-// (plan T27). /m/ yol koşula uymadığı için mobil UA'da kendine 302 atmaz —
-// döngü oluşmaz (Review Focus 4). /en/ ve varlıklar da yönlendirilmez. Hedef
-// önekle yazılır: kökte /m/, önek altında /tr-nowcast/m/.
-const MOBIL_UA = /Android|iPhone|iPad|iPod|IEMobile|Mobile/i;
-
-function mobilYonlendirme(yol: string, onek: string, url: URL, request: Request): Response | null {
-  if (request.method !== "GET" && request.method !== "HEAD") return null;
-  if (yol !== "/" && yol !== "/index.html") return null;
-  const ua = request.headers.get("user-agent") ?? "";
-  if (!MOBIL_UA.test(ua)) return null;
-  const hedef = new URL(`${onek}/m/`, url.origin);
+// Sayfa her ekrana uyar; ayrı mobil sayfa 2026-12'de kalktı. Eski /m/ bağlantıları
+// ana sayfaya gider.
+function eskiMobil(yol: string, onek: string, url: URL): Response | null {
+  if (yol !== "/m" && yol !== "/m/" && yol !== "/m/index.html") return null;
+  const hedef = new URL(`${onek}/`, url.origin);
   hedef.search = url.search;
-  return new Response(null, {
-    status: 302,
-    headers: { location: hedef.toString() },
-  });
+  return new Response(null, { status: 308, headers: { location: hedef.toString() } });
 }
 
 // Önekli girişte uzantısız ve slash'sız yol bir dizindir (/tr-nowcast,
@@ -150,7 +140,7 @@ export default {
   async fetch(request, env, _ctx): Promise<Response> {
     const url = new URL(request.url);
     const { yol, onek } = onekSoyu(url.pathname);
-    const yonlendirme = mobilYonlendirme(yol, onek, url, request);
+    const yonlendirme = eskiMobil(yol, onek, url);
     if (yonlendirme) return yonlendirme;
     if (yol !== SOHBET_YOLU) {
       const dizin = dizinYonlendir(url, onek);

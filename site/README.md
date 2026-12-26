@@ -12,7 +12,7 @@ okur (`VERI_KOK`), ulaşamazsa yayınla gelen kopyayı kullanır. Deploy `.githu
 - `src/worker.ts` — fetch handler: assets passthrough + `POST /api/sohbet`
 - `src/prompt.ts` — prompt derleyici, konu sınıflandırıcılar, sabit red şablonları
 - `src/dogrula.ts` — çıkış sayı doğrulama katmanı (guardrail)
-- `assets_root/index.html`, `en/index.html` — "Aynı sayı, iki okuma" sayfası (`oyun.js` tahmin oyunu, `sayfa.js` canlı veri ve sohbet)
+- `assets_root/index.html`, `en/index.html` — "10.000 kuruş" sayfası (`noktalar.js` nokta motoru, `oyun.js` tahmin oyunu, `sayfa.js` canlı veri ve sohbet)
 - `assets_root/` içindeki JSON/series dosyaları — `trnowcast export` deploy
   öncesi günceller; `assets_root/` tamamen git izlemesindedir (Stitch kaynak
   sayfaları + CI'nin kopyaladığı site verisi birlikte commit'lenir,

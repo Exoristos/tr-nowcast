@@ -1,16 +1,19 @@
 # DESIGN.md — TR-Nowcast görsel kimlik
 
-**Güncel yön (2026-12-26): "Aynı sayı, iki okuma".** Yüzde, yüz lirada demektir: %1,16 ile
-"100 lirada 1 lira 16 kuruş" aynı sayıdır. Sayfa uzmanla hiç bilmeyeni bu ortak sayıda buluşturur;
-hiçbir bölüm ikisinden yalnız birine konuşmaz.
+**Güncel yön (2026-12-26): "10.000 kuruş".** 100 lira 10.000 kuruştur. Sayfanın tamamını aynı
+10.000 nokta anlatır: madeni para olur, kareye dizilir, ihtimallere yayılır, alım gücüyle birlikte
+dökülür, geçmişin sütunlarını, tahmincilerin hatalarını ve oyunu kurar.
 
-- **Renk:** pazar etiketi sarısı `#ffd23a` (günlük dil), ekonomi gazetesi pembesi `#ffa6c4` (teknik dil).
-  Üst üste bindikleri yer `multiply` ile turuncu `#ff892d` olur: ortak sayı, ortak soru.
-  Grafiklerde sarı tahmin, pembe gerçekleşen, turuncu tutan kısımdır; lejant bunu söyler.
-- **Yazı:** Anek Latin, 400-800. Zemin `#fffcfd`, mürekkep `#24101b`. Gölge, degrade, simge yok.
-- **Kural:** yeni bir teknik bilgi eklenirse yanına günlük dildeki karşılığı da yazılır, tersi de.
+- **Noktalar anlam taşır, süs değildir.** Para, kare, erime ve oyunda bir nokta bir kuruştur; ihtimalde
+  bir olası sonuç, sıralamada bir ayın hatasıdır. Yeni sahne eklenirse noktanın ne olduğu metinde söylenir.
+- **Köprü:** her bölümde önce günlük dil (`.duz`), altında aynı bilginin teknik karşılığı (`.teknik`).
+- **Renk:** soğuk banknot yeşili `#dce7e0`, mürekkep `#0f211c`. Kırmızı `#c61d0f` yalnız eklenen kuruşu
+  ve seçilen tahminciyi gösterir. Zemin yalnız enflasyon yükseldiğinde `#ff6b3d`'ye ısınır (`--isi`).
+- **Yazı:** Geologica, başlıklarda keskin uç (SHRP 100).
+- **Hareket:** noktalar hedefe kendi hızıyla gider, varınca çizim durur. "Hareketi azalt" açıksa anında geçer.
+- **Kod:** `noktalar.js` motor ve sahneler, `sayfa.js` metin ve veri, `oyun.js` oyun, ortak durum `ortak.js` içindeki `D`.
+  Sahnenin yeri HTML'deki `data-sahne` kutusundan okunur; yerleşim CSS ile değişir.
 - Türkçe ve İngilizce sayfanın iskeleti aynıdır; birinde yapılan değişiklik ötekine de yapılır.
-- Kaynak: `site/assets_root/stil.css`. Önceki yön ("Önce sen söyle", sarı fiyat etiketi) git geçmişinde: `2bda250`.
 
 Aşağısı artık kullanılmayan eski "Nihai Terminal" yönünün kaydıdır.
 

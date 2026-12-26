@@ -11,7 +11,7 @@
       "license_note": "EIA verisi, FRED üzerinden; FRED atıf koşullarıyla serbest kullanım",
       "nan_threshold": 0.05,
       "warn_range": null,
-      "last_fetched": "2026-12-24T12:53:33.819469+00:00"
+      "last_fetched": "2026-12-26T12:56:28.247918+00:00"
     },
     "fao_gida_endeks": {
       "name": "fao_gida_endeks",
@@ -23,24 +23,24 @@
       "license_note": "FAO gıda fiyat endeksi verisi (fao.org); kullanım FAO veri paylaşım koşullarına tabidir (erişim 2026-11-05)",
       "nan_threshold": 0.05,
       "warn_range": null,
-      "last_fetched": "2026-12-24T12:53:34.564789+00:00"
+      "last_fetched": "2026-12-26T12:56:28.420434+00:00"
     },
     "tufe_beklenti_pka": {
       "name": "tufe_beklenti_pka",
       "source": "TCMB Piyasa Katılımcıları Anketi (EVDS bie_urbek)",
-      "url": "https://evds3.tcmb.gov.tr/igmevdsms-dis/series=TP.BEK.S01.A.U&startDate=01-01-2013&endDate=24-12-2026&type=json",
+      "url": "https://evds3.tcmb.gov.tr/igmevdsms-dis/series=TP.BEK.S01.A.U&startDate=01-01-2013&endDate=26-12-2026&type=json",
       "frequency": "aylık",
       "units": "% (aylık TÜFE değişim beklentisi, uygun ortalama)",
       "publication_lag_days": 0,
       "license_note": "TCMB Piyasa Katılımcıları Anketi, Tanımsal İstatistikler (bie_urbek) grubunun uygun ortalama serisi (TP.BEK.S01.A.U); EVDS anahtarı (EVDS_API_KEY) gerekir. 2026-11-06 canlı teyit: medyan kardeş seri (TP.BEK.S01.A.M) farklı değerler döndürür ve kullanılmaz; .U değeri TCMB PKA raporunun uygun ortalamasıyla birebir uyuşur (Ekim 2026: 2.11).",
       "nan_threshold": 0.05,
       "warn_range": null,
-      "last_fetched": "2026-12-24T12:55:15.612557+00:00"
+      "last_fetched": "2026-12-26T12:57:01.040937+00:00"
     },
     "turkiye_tufe_aylik_yuzde": {
       "name": "turkiye_tufe_aylik_yuzde",
       "source": "TCMB EVDS",
-      "url": "https://evds3.tcmb.gov.tr/igmevdsms-dis/series=TP.TUKFIY2025.GENEL&startDate=01-01-2010&endDate=24-12-2026&type=json",
+      "url": "https://evds3.tcmb.gov.tr/igmevdsms-dis/series=TP.TUKFIY2025.GENEL&startDate=01-01-2010&endDate=26-12-2026&type=json",
       "frequency": "aylık",
       "units": "% (aylık, türetilmiş)",
       "publication_lag_days": 3,
@@ -50,19 +50,19 @@
         -2.0,
         20.0
       ],
-      "last_fetched": "2026-12-24T12:55:43.570284+00:00"
+      "last_fetched": "2026-12-26T12:56:54.762441+00:00"
     },
     "turkiye_tufe_endeks": {
       "name": "turkiye_tufe_endeks",
       "source": "TCMB EVDS",
-      "url": "https://evds3.tcmb.gov.tr/igmevdsms-dis/series=TP.TUKFIY2025.GENEL&startDate=01-01-2010&endDate=24-12-2026&type=json",
+      "url": "https://evds3.tcmb.gov.tr/igmevdsms-dis/series=TP.TUKFIY2025.GENEL&startDate=01-01-2010&endDate=26-12-2026&type=json",
       "frequency": "aylık",
       "units": "Endeks (2025=100)",
       "publication_lag_days": 3,
       "license_note": "TCMB EVDS ücretsiz kayıt + anahtar (EVDS_API_KEY) gerektirir",
       "nan_threshold": 0.05,
       "warn_range": null,
-      "last_fetched": "2026-12-24T12:55:43.556537+00:00"
+      "last_fetched": "2026-12-26T12:56:54.756132+00:00"
     },
     "turkiye_tufe_endeks_fred": {
       "name": "turkiye_tufe_endeks_fred",
@@ -74,19 +74,19 @@
       "license_note": "OECD verisi, FRED üzerinden; FRED atıf koşullarıyla serbest kullanım",
       "nan_threshold": 0.05,
       "warn_range": null,
-      "last_fetched": "2026-12-24T12:53:31.505146+00:00"
+      "last_fetched": "2026-12-26T12:56:25.066909+00:00"
     },
     "usd_try_gunluk": {
       "name": "usd_try_gunluk",
       "source": "TCMB EVDS",
-      "url": "https://evds3.tcmb.gov.tr/igmevdsms-dis/series=TP.DK.USD.S.YTL&startDate=01-01-2010&endDate=24-12-2026&type=json",
+      "url": "https://evds3.tcmb.gov.tr/igmevdsms-dis/series=TP.DK.USD.S.YTL&startDate=01-01-2010&endDate=26-12-2026&type=json",
       "frequency": "günlük",
       "units": "TL (1 USD karşılığı)",
       "publication_lag_days": 1,
       "license_note": "TCMB EVDS ücretsiz kayıt + anahtar (EVDS_API_KEY) gerektirir",
       "nan_threshold": 0.05,
       "warn_range": null,
-      "last_fetched": "2026-12-24T12:55:39.950012+00:00"
+      "last_fetched": "2026-12-26T12:56:48.016835+00:00"
     }
   }
 }

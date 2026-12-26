@@ -2,26 +2,26 @@
   "fred": {
     "durum": "ok",
     "mesaj": "2 seri kaydedildi",
-    "zaman": "2026-12-24T12:53:33.820052+00:00"
+    "zaman": "2026-12-26T12:56:28.248740+00:00"
   },
   "evds": {
     "durum": "ok",
     "mesaj": "3 seri kaydedildi",
-    "zaman": "2026-12-24T12:55:43.571321+00:00"
+    "zaman": "2026-12-26T12:56:54.763105+00:00"
   },
   "anket": {
-    "durum": "hata",
-    "mesaj": "EVDS isteği başarısız (https://evds3.tcmb.gov.tr/igmevdsms-dis/series=TP.BEK.S01.A.U&startDate=28-04-2025&endDate=24-12-2026&type=json): HTTPSConnectionPool(host='evds3.tcmb.gov.tr', port=443): Read timed out. (read timeout=30)",
-    "zaman": "2026-12-24T12:56:15.337535+00:00"
+    "durum": "ok",
+    "mesaj": "1 seri kaydedildi",
+    "zaman": "2026-12-26T12:57:01.041687+00:00"
   },
   "tuik": {
     "durum": "hata",
-    "mesaj": "TÜİK SDMX isteği başarısız (https://nsiws.tuik.gov.tr/rest/data/TR,DF_TUFE_SDMX_TT10,1.0/all?format=JSON&dimensionAtObservation=TIME_PERIOD): ('Connection aborted.', ConnectionResetError(104, 'Connection reset by peer'))",
-    "zaman": "2026-12-24T12:53:34.725494+00:00"
+    "mesaj": "TÜİK SDMX Bearer token istiyor (SMS doğrulamalı API anahtarı gerekli) [HTTP 401]: data/raw/tuik_tufe.xlsx manuel yolunu kullanın",
+    "zaman": "2026-12-26T12:56:29.314099+00:00"
   },
   "fao": {
     "durum": "ok",
     "mesaj": "1 seri kaydedildi",
-    "zaman": "2026-12-24T12:53:34.565840+00:00"
+    "zaman": "2026-12-26T12:56:28.421193+00:00"
   }
 }

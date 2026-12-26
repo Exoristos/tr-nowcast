@@ -4,6 +4,10 @@
 import { dogrula } from "./dogrula";
 import {
   derle,
+  dilBul,
+  enIyiCevabi,
+  enIyiMi,
+  esikCevabi,
   gelecekSorulariMi,
   kesinlikCevabi,
   kesinlikSorulariMi,
@@ -12,8 +16,11 @@ import {
   yapimSorulariMi,
   KESINLIK_SABIT_SAYILARI,
   TAVSIYE_REDI,
+  TAVSIYE_REDI_EN,
   VERI_DISI_REDI,
+  VERI_DISI_REDI_EN,
   YAPIM_BILGISI,
+  YAPIM_BILGISI_EN,
   type Kaynak,
   type SiteVeri,
 } from "./prompt";
@@ -23,6 +30,11 @@ export interface Env {
   ASSETS: Fetcher;
   /** "1" ise LLM çağrısı yapılmaz; sabit yanıt döner (CI/yerel test güvencesi). */
   MOCK?: string;
+  /** Güncel site verisinin kökü (GitHub). Tanımsızsa yayınla gelen kopya okunur. */
+  VERI_KOK?: string;
+  /** Kişi başı ve toplam soru sınırı; testte tanımsız olabilir. */
+  KISI_SINIRI?: RateLimit;
+  TOPLAM_SINIR?: RateLimit;
 }
 
 export interface SohbetYanit {
@@ -31,6 +43,8 @@ export interface SohbetYanit {
   dikkat: string | null;
 }
 
+const AZAMI_SORU = 300; // sayfadaki maxlength ile aynı
+const AZAMI_GOVDE = 4000;
 const SOHBET_YOLU = "/api/sohbet";
 const AI_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 
@@ -108,20 +122,42 @@ function sekilHatalari(veri: SiteVeri): string[] {
   return hatalar;
 }
 
-// Site verisi deploy edilen assets'ten okunur — prompt'a giren tek kaynak bu.
+type Oku = (yol: string) => Promise<Response>;
+
+// Sayfa tahmini GitHub'dan okur; sohbet de aynı yerden okur ki ikisi farklı ay
+// söylemesin. Oraya ulaşılamazsa tüm set yayınla gelen kopyadan alınır (karışmaz).
 async function veriYukle(env: Env, temel: string): Promise<SiteVeri> {
+  const yerel: Oku = (yol) => env.ASSETS.fetch(new Request(new URL(yol, temel).toString()));
+  if (env.VERI_KOK) {
+    const kok = env.VERI_KOK;
+    try {
+      return await veriOku((yol) =>
+        fetch(kok + yol, { signal: AbortSignal.timeout(4000), cf: { cacheTtl: 300 } }),
+      );
+    } catch (hata) {
+      console.warn("güncel veri okunamadı, yayındaki kopya kullanılıyor", hata);
+    }
+  }
+  return veriOku(yerel);
+}
+
+async function sinirAsildi(env: Env, istek: Request): Promise<boolean> {
+  const kisi = istek.headers.get("cf-connecting-ip") ?? "bilinmiyor";
+  if (env.KISI_SINIRI && !(await env.KISI_SINIRI.limit({ key: kisi })).success) return true;
+  return env.TOPLAM_SINIR !== undefined && !(await env.TOPLAM_SINIR.limit({ key: "hepsi" })).success;
+}
+
+async function veriOku(oku: Oku): Promise<SiteVeri> {
   const [nowcast, scores, meta] = await Promise.all(
     ["/nowcast.json", "/scores.json", "/meta.json"].map(async (yol) => {
-      const yanit = await env.ASSETS.fetch(new Request(new URL(yol, temel).toString()));
-      if (!yanit.ok) throw new Error(`assets verisi okunamadı: ${yol} (${yanit.status})`);
+      const yanit = await oku(yol);
+      if (!yanit.ok) throw new Error(`site verisi okunamadı: ${yol} (${yanit.status})`);
       return yanit.json() as Promise<unknown>;
     }),
   );
   const seriHammaddeleri = await Promise.all(
     SERI_DOSYALARI.map(async (ad) => {
-      const yanit = await env.ASSETS.fetch(
-        new Request(new URL(`/series/${ad}.json`, temel).toString()),
-      );
+      const yanit = await oku(`/series/${ad}.json`);
       if (!yanit.ok) return null; // eksik seri normal: atlanır
       return yanit.json() as Promise<unknown>;
     }),
@@ -157,9 +193,13 @@ export default {
     }
 
     let soru: unknown;
+    let sayfaDili: unknown;
     try {
-      const govde = (await request.json()) as { soru?: unknown };
+      const metin = await request.text();
+      if (metin.length > AZAMI_GOVDE) return jsonYanit({ hata: "soru çok uzun" }, 413);
+      const govde = JSON.parse(metin) as { soru?: unknown; dil?: unknown };
       soru = govde.soru;
+      sayfaDili = govde.dil;
     } catch {
       return jsonYanit({ hata: "gövde geçerli JSON değil" }, 400);
     }
@@ -167,22 +207,30 @@ export default {
       return jsonYanit({ hata: "'soru' alanı boş olmayan bir metin olmalı" }, 400);
     }
 
+    if (soru.length > AZAMI_SORU) {
+      return jsonYanit({ hata: `soru en fazla ${AZAMI_SORU} karakter olabilir` }, 400);
+    }
+    const dil = dilBul(soru, sayfaDili);
+    const en = dil === "en";
+
     // Beklenmedik her hata (veri yüklenememesi, bağlam derleme sorunları) JSON
     // gövdesiyle döner; workerd çökmesine izin verilmez.
     try {
+      if (await sinirAsildi(env, request)) return jsonYanit({ hata: "çok fazla soru" }, 429);
       let veri: SiteVeri;
       try {
         veri = await veriYukle(env, url.origin);
       } catch (hata) {
-        return jsonYanit({ hata: `site verisi yüklenemedi: ${String(hata)}` }, 503);
+        console.error("site verisi yüklenemedi", hata);
+        return jsonYanit({ hata: "site verisi yüklenemedi" }, 503);
       }
 
       // Kod seviyesi kalkanlar — LLM'e bırakılmaz (Review Focus 3 ve 4).
       if (tavsiyeSorulariMi(soru)) {
-        return jsonYanit({ cevap: TAVSIYE_REDI, kaynak: "tavsiye_redi", dikkat: null }, 200);
+        return jsonYanit({ cevap: en ? TAVSIYE_REDI_EN : TAVSIYE_REDI, kaynak: "tavsiye_redi", dikkat: null }, 200);
       }
       if (kesinlikSorulariMi(soru)) {
-        const cevap = kesinlikCevabi(veri);
+        const cevap = kesinlikCevabi(veri, dil);
         // Şablon sabiti (%80) yalnız bu kod-üretimi cevap için beyaz listelenir.
         const { uyari } = dogrula(
           cevap,
@@ -193,13 +241,17 @@ export default {
       }
       // Yapım sorusu bağlamda olmadığından LLM'e gitmez; sabit kendini tanıtma.
       if (yapimSorulariMi(soru)) {
-        return jsonYanit({ cevap: YAPIM_BILGISI, kaynak: "yapim", dikkat: null }, 200);
+        return jsonYanit({ cevap: en ? YAPIM_BILGISI_EN : YAPIM_BILGISI, kaynak: "yapim", dikkat: null }, 200);
       }
+      if (gelecekSorulariMi(soru)) {
+        return jsonYanit({ cevap: en ? VERI_DISI_REDI_EN : VERI_DISI_REDI, kaynak: "red", dikkat: null }, 200);
+      }
+      const hesap = enIyiMi(soru) ? enIyiCevabi(veri, dil) : esikCevabi(soru, veri, dil);
+      if (hesap !== null) return jsonYanit({ cevap: hesap, kaynak: "veri", dikkat: null }, 200);
 
-      // MOCK=1: LLM çağrısı hiç yapılmaz (plan Global Constraint). Gelecek-değer
-      // soruları (ör. "yarın dolar kaç TL") bağlamda yoktur → red.
+      // MOCK=1: LLM çağrısı hiç yapılmaz (plan Global Constraint).
       if (env.MOCK === "1") {
-        if (veriKonuMu(soru) && !gelecekSorulariMi(soru)) {
+        if (veriKonuMu(soru)) {
           const derlenen = derle(soru, veri);
           const cevap =
             `MOCK modu — LLM çağrısı yapılmadı. Derlenen bağlam:\n\n` +
@@ -211,13 +263,15 @@ export default {
         return jsonYanit({ cevap: VERI_DISI_REDI, kaynak: "red", dikkat: null }, 200);
       }
 
-      const { system, kullanici, baglam } = derle(soru, veri);
+      const { system, kullanici, baglam } = derle(soru, veri, dil);
       try {
         const sonuc = (await env.AI.run(AI_MODEL, {
           messages: [
             { role: "system", content: system },
             { role: "user", content: kullanici },
           ],
+          max_tokens: 500,
+          temperature: 0.2,
         })) as { response?: unknown };
         const cevap = typeof sonuc.response === "string" ? sonuc.response.trim() : "";
         if (cevap.length === 0) return jsonYanit({ hata: "LLM boş yanıt döndürdü" }, 502);
@@ -228,10 +282,12 @@ export default {
         const { uyari } = dogrula(cevap, baglam);
         return jsonYanit({ cevap, kaynak: "veri", dikkat: uyari }, 200);
       } catch (hata) {
-        return jsonYanit({ hata: `LLM çağrısı başarısız: ${String(hata)}` }, 502);
+        console.error("LLM çağrısı başarısız", hata);
+        return jsonYanit({ hata: "cevap üretilemedi" }, 502);
       }
     } catch (hata) {
-      return jsonYanit({ hata: `yanıt üretilemedi: ${String(hata)}` }, 500);
+      console.error("yanıt üretilemedi", hata);
+      return jsonYanit({ hata: "yanıt üretilemedi" }, 500);
     }
   },
 } satisfies ExportedHandler<Env>;

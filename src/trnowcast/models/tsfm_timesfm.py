@@ -28,13 +28,13 @@ import numpy as np
 import pandas as pd
 
 from trnowcast.backtest import ForecastPoint, ModelFailure
+from trnowcast.models.suruculer import SURUCULER, aylik_degisim
 
 MODEL_ID = "google/timesfm-3.0-pytorch"
 MODEL_ADI = "timesfm3_mv"
 # Plan Review Focus 2: kısa kesitte ModelFailure (frekans yayma ile bağlam
 # uydurma YASAK); 24 Chronos-2 adapter'ıyla aynı taban.
 MIN_GOZLEM = 24
-SURLULER = ("usd_try_gunluk", "brent_gunluk", "fao_gida_endeks")
 # TimesFM 3.0 ModelConfig varsayılan quantile başlığı: %10..%90, medyan sütun
 # 4. Bant için yalnız ilk (%10) ve son (%90) sütunu kullanırız.
 DEFAULT_QUANTILES = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
@@ -88,13 +88,13 @@ def TIMESFM3_MV(
     tam_indeks = pd.date_range(s.index[0], s.index[-1], freq="MS")
     context = s.reindex(tam_indeks).to_numpy(dtype=float)
 
-    # Sürücü kovaryatı: (k, T); her satır hedef bağlam indeksine hizalı.
+    # Sürücü kovaryatı (aylık % değişim): (k, T); her satır hedef bağlam indeksine hizalı.
     satirlar: list[np.ndarray] = []
-    for ad in SURLULER:
-        df = kesit.get(ad)
-        if df is None or df.empty:
+    for ad in SURUCULER:
+        degisim = aylik_degisim(kesit, ad)
+        if degisim is None:
             continue
-        satirlar.append(df["value"].astype(float).reindex(tam_indeks).to_numpy())
+        satirlar.append(degisim.reindex(tam_indeks.to_period("M")).to_numpy())
     cov = np.stack(satirlar) if satirlar else None
 
     # Model yükleme try DIŞINDA: ağırlık/CUDA hatası sistematiktir —

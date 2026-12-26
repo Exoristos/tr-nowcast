@@ -243,3 +243,19 @@ def test_cli_backtest_tekrar_kosum_dedup(kosucu, tufe_kayitli):
     skor = pd.read_parquet(skor_yolu())
     assert len(skor) == 16  # üzerine yazıldı, birikmedi
     assert not skor.duplicated(["model", "target_month"]).any()
+
+
+def test_eksik_baslangic(monkeypatch, tmp_path):
+    from trnowcast import scoring
+
+    yol = tmp_path / "skor.parquet"
+    pd.DataFrame({"target_month": [pd.Timestamp("2026-11-01")]}).to_parquet(yol)
+    monkeypatch.setattr(scoring, "skor_yolu", lambda: yol)
+    seri = {"son": "2026-11-01"}
+    monkeypatch.setattr(
+        scoring.store, "load_series",
+        lambda ad: pd.DataFrame({"date": [pd.Timestamp(seri["son"])]}),
+    )
+    assert scoring.eksik_baslangic() is None
+    seri["son"] = "2026-12-01"
+    assert scoring.eksik_baslangic() == "2026-12"

@@ -61,6 +61,8 @@ export interface SiteVeri {
   seriler?: SeriVeri[];
 }
 
+export type Dil = "tr" | "en";
+
 export type Kaynak = "veri" | "red" | "tavsiye_redi" | "yapim";
 
 // Sabit şablonlar — kalkanlar LLM'e bırakılmaz, kod seviyesinde döner (Review Focus 3-4).
@@ -70,10 +72,9 @@ export const TAVSIYE_REDI =
   "lisanslı bir finansal danışmana başvurun.";
 
 export const VERI_DISI_REDI =
-  "Bu sorunun cevabı elimdeki veride yok. Yalnızca site verisindeki TÜFE aylık " +
-  "nowcast tahminleri, model karşılaştırma skorları, seri değerleri ve veri " +
-  "kaynakları hakkında konuşabilirim. Verimde olmayan konularda (büyüme, siyaset, " +
-  "gelecek döviz kuru vb.) 'verimde yok' demem gerekir.";
+  "Bunun cevabı sitenin verisinde yok. Aylık enflasyon tahminlerini, modellerin " +
+  "karşılaştırmasını, serilerin geçmiş değerlerini ve veri kaynaklarını sorabilirsin. " +
+  "Döviz kuru, petrol veya büyüme için burada tahmin bulunmuyor.";
 
 // Yapım bilgisi: "kim yaptı?" tipi sorular bağlamda üretici bilgisi olmadığından
 // LLM'e bırakılamaz (LLM 'verimde yok' diyecektir); kod seviyesinde sabit cevap.
@@ -84,17 +85,23 @@ export const YAPIM_BILGISI =
   "projede sıfırdan yazıldı; kod github.com/Exoristos/tr-nowcast adresinde açık. " +
   "Bu sohbet kutusu ise site verisini sorgulayan bir arayüzdür.";
 
-// Yatırım kalkanı bilinçli olarak geniş: "altın almalı mıyım", "satalım mı" gibi
-// kalıplar da LLM'e hiç gitmez (Review Focus 4).
-const YATIRIM_KELIMELERI = [
-  "yatırım", "yatirim", "alayım", "alayim", "alsam", "almalı", "almali",
-  "satalım", "satalim", "satayım", "satayim", "satsam", "portföy", "portfoy",
-  "altın", "altin", "borsa", "hisse", "kripto", "bitcoin",
-];
+// Türkçe ek aldığı için kökler kelime BAŞINDA aranır; "altında" veya "hissediyor"
+// gibi başka kelimelerin içindeki benzerlikler sayılmaz.
+const YATIRIM =
+  /(?<!\p{L})(?:yatırım|yatirim|alayım|alayim|alsam|almalı|almali|satalım|satalim|satayım|satayim|satsam|satmalı|satmali|portföy|portfoy|portfolio|borsa|kripto|crypto|bitcoin|invest|altın(?!da|dan)|altin(?!da|dan)|(?:hisse(?:ler|nin|si|ye|yi)?|buy|sell|stocks?|shares?|gold|al(?:ınır|inir) m[ıi]|sat(?:ılır|ilir) m[ıi])(?!\p{L}))/u;
 const KESINLIK_KELIMELERI = [
   "kesin mi", "kesinlik", "garanti", "emin mi", "güvenilir mi", "guvenilir",
-  "hata payı", "hata payi",
+  "hata payı", "hata payi", "is this certain", "how certain", "how reliable",
+  "guarantee", "margin of error",
 ];
+const EN_IYI =
+  /(?<!\p{L})(?:en (?:iyi|doğru|dogru|isabetli|başarılı|basarili)|best|most accurate|most reliable)(?!\p{L})/u;
+const TAHMINCI = /model|tahminci|forecaster|kim(?!\p{L})|hangisi|who(?!\p{L})|which one/u;
+const SURUCU = /(?<!\p{L})(?:dolar|usd|döviz|doviz|kur(?!\p{L})|kuru|brent|petrol|dollar|exchange rate|oil)/u;
+const ENFLASYON = /enflasyon|tüfe|tufe|inflation|cpi|model/u;
+const GELECEK =
+  /(?<!\p{L})(?:yarın|yarin|gelecek|önümüzdeki|onumuzdeki|olacak|olur|çıkar mı|düşer mi|tahmin|tomorrow|next|will|forecast|predict)/u;
+
 // Mock modda "veri sorusu" sayılacak konular — bağlamda olan konularla sınırlı
 // (nowcast + skorlar + seriler). "Yarın dolar kaç TL" gibi gelecek-değer soruları
 // bağlamda yoktur: gelecekSorulariMi bunları red'e düşürür.
@@ -104,8 +111,6 @@ const VERI_KONU_KELIMELERI = [
   "yillik", "mae", "bant", "skor", "isabet", "dolar", "usd", "kur", "brent",
   "petrol", "gıda", "gida", "fao", "anket",
 ];
-const GELECEK_KELIMELERI = ["yarın", "yarin"];
-
 // Yalnız deyim düzeyi kalıplar: tek başına "kim" veya "kimin" geniş olur
 // ("TCMB başkanı kim?", "kimin tahmini iyi?" yanlış pozitif olur).
 const YAPIM_KELIMELERI = [
@@ -115,13 +120,52 @@ const YAPIM_KELIMELERI = [
   "developer", "author",
 ];
 
+export const TAVSIYE_REDI_EN =
+  "I can't give investment advice. This site shows forecasts of monthly inflation in " +
+  "Turkey; it does not suggest buying, selling or holding anything. Please ask a " +
+  "licensed adviser for that.";
+
+export const VERI_DISI_REDI_EN =
+  "The site's data doesn't answer that. I can talk about the monthly inflation " +
+  "forecasts, how the models compare, past values of the series and the data sources. " +
+  "There are no forecasts here for the exchange rate, oil or growth.";
+
+export const YAPIM_BILGISI_EN =
+  "TR-Nowcast was made by Enis Erdoğan, a statistics student at Marmara University. " +
+  "The data pipeline and the Bridge model were written for this project; the code is " +
+  "open at github.com/Exoristos/tr-nowcast.";
+
+// Sayfadaki adlarla aynı (assets_root/ortak.js).
+const MODEL_ADI: Record<string, [tr: string, en: string]> = {
+  anket_pka: ["Ekonomist anketi", "Economist survey"],
+  chronos2_uni: ["Chronos-2", "Chronos-2"],
+  bridge: ["Enis'in modeli", "Enis's model"],
+  timesfm3_mv: ["TimesFM", "TimesFM"],
+  arima: ["ARIMA", "ARIMA"],
+  ets: ["ETS", "ETS"],
+  naive: ["Son ayın aynısı", "Last month again"],
+  seasonal_naive: ["Geçen yılın aynısı", "Last year again"],
+};
+
+export function modelAdi(kod: string, dil: Dil = "tr"): string {
+  return MODEL_ADI[kod]?.[dil === "en" ? 1 : 0] ?? kod;
+}
+
+const MODEL_ACIKLAMA = [
+  "- Ekonomist anketi: TCMB'nin piyasa katılımcılarına sorduğu beklenti; model değildir.",
+  "- Chronos-2: yalnız geçmiş enflasyona bakan hazır yapay zekâ modeli.",
+  "- TimesFM: geçmiş enflasyonun yanında dolar kuru, petrol ve gıda fiyatı değişimine bakan hazır yapay zekâ modeli.",
+  "- Enis'in modeli: son üç ayın enflasyonu ile dolar kuru, petrol ve gıda fiyatı değişimini tartan regresyon.",
+  "- ARIMA ve ETS: yalnız geçmiş enflasyona bakan klasik istatistik yöntemleri.",
+  "- Son ayın aynısı / Geçen yılın aynısı: karşılaştırma için basit tekrar kuralları.",
+].join("\n");
+
 function norm(metin: string): string {
   return metin.toLocaleLowerCase("tr");
 }
 
 export function tavsiyeSorulariMi(soru: string): boolean {
-  const kucuk = norm(soru);
-  return YATIRIM_KELIMELERI.some((k) => kucuk.includes(k));
+  return YATIRIM.test(norm(soru));
 }
 
 export function kesinlikSorulariMi(soru: string): boolean {
@@ -135,8 +179,23 @@ export function veriKonuMu(soru: string): boolean {
 }
 
 export function gelecekSorulariMi(soru: string): boolean {
+  // Kur ve petrolün gelecek değeri: sitede yalnız geçmişleri var, tahminleri yok.
+  // Enflasyon ya da model de geçiyorsa soru veri sorusudur ("dolar tahmini nasıl etkiliyor").
   const kucuk = norm(soru);
-  return GELECEK_KELIMELERI.some((k) => kucuk.includes(k));
+  return SURUCU.test(kucuk) && GELECEK.test(kucuk) && !ENFLASYON.test(kucuk);
+}
+
+export function enIyiMi(soru: string): boolean {
+  const kucuk = norm(soru);
+  return EN_IYI.test(kucuk) && TAHMINCI.test(kucuk);
+}
+
+// Cevap dili: önce sorunun kendisi, belirsizse sayfanın dili.
+export function dilBul(soru: string, sayfa: unknown): Dil {
+  if (/[çğıöşü]/iu.test(soru)) return "tr";
+  if (/\b(?:the|is|are|what|which|who|why|how|should|will|does|do|can|this|and|of|best|forecast)\b/i.test(soru)) return "en";
+  if (/\b(?:ne|mi|mu|hangi|nasil|neden|kac|kim|bu|icin|tahmin|dolar|enflasyon)\b/i.test(soru)) return "tr";
+  return sayfa === "en" ? "en" : "tr";
 }
 
 export function yapimSorulariMi(soru: string): boolean {
@@ -155,7 +214,24 @@ function fmt(sayi: number): string {
 // boşken bağlam metninde geçmeyebilir. Beyaz liste YALNIZ bu şablonun
 // ürettiği cevap için dogrula'ya geçirilir (dogrula.ts — global beyaz liste yok).
 export const KESINLIK_SABIT_SAYILARI: number[] = [80];
-export function kesinlikCevabi(veri: SiteVeri): string {
+function kesinlikCevabiEn(veri: SiteVeri): string {
+  const n = veri.nowcast.forecasts.filter((t) => t.ok && t.point !== null).map((t) => t.point as number);
+  const m = veri.scores.scores.map((k) => k.mae);
+  const y = veri.nowcast.yillik;
+  return [
+    n.length > 0
+      ? `No, these forecasts are not certain. For ${veri.nowcast.target_month} the models range from ` +
+        `${fmt(Math.min(...n))}% to ${fmt(Math.max(...n))}% a month, each with an 80% band.`
+      : "No, these forecasts are not certain, and no valid forecast is available right now.",
+    y === null ? "" : `The yearly figure would be ${fmt(y.point)}% (band ${fmt(y.lower)} to ${fmt(y.upper)}).`,
+    m.length > 0
+      ? `In past months the average miss was between ${fmt(Math.min(...m))} and ${fmt(Math.max(...m))} points.`
+      : "",
+  ].filter(Boolean).join(" ");
+}
+
+export function kesinlikCevabi(veri: SiteVeri, dil: Dil = "tr"): string {
+  if (dil === "en") return kesinlikCevabiEn(veri);
   const tahminler = veri.nowcast.forecasts.filter(
     (t) => t.ok && t.point !== null && t.lower !== null && t.upper !== null,
   );
@@ -191,11 +267,78 @@ export function kesinlikCevabi(veri: SiteVeri): string {
   return bolumler.join(" ");
 }
 
+// "Hangi model en iyi?" sorusunun cevabı tablodan hesaplanır; LLM'e bırakılınca
+// sayıları sıralayıp sonucu söylemiyordu. Skor yoksa null.
+export function enIyiCevabi(veri: SiteVeri, dil: Dil = "tr"): string | null {
+  const sirali = (pencere: string) =>
+    veri.scores.scores
+      .filter((k) => k.window === pencere && Number.isFinite(k.mae))
+      .sort((a, b) => a.mae - b.mae);
+  const uzun = sirali("2019→bugün");
+  const kisa = sirali("son 24 ay");
+  const ilk = uzun[0];
+  if (ilk === undefined) return null;
+  const en = dil === "en";
+  const s = (x: number) => (en ? fmt(x) : fmt(x).replace(".", ","));
+  const ad = (k: SkorKaydi) => modelAdi(k.model, dil);
+  const parca = [
+    en
+      ? `${ad(ilk)}. Since 2019 it has missed by ${s(ilk.mae)} points on average, the smallest miss of all.`
+      : `${ad(ilk)}. 2019'dan beri ortalama ${s(ilk.mae)} puan yanıldı, en az yanılan o.`,
+  ];
+  const son = kisa[0];
+  if (son !== undefined) {
+    parca.push(
+      en
+        ? `Over the last 24 months the leader is ${son.model === ilk.model ? "the same" : ad(son)}, at ${s(son.mae)} points.`
+        : son.model === ilk.model
+          ? `Son 24 ayda da birinci: ${s(son.mae)} puan.`
+          : `Son 24 ayda ise birinci ${ad(son)}: ${s(son.mae)} puan.`,
+    );
+  }
+  const model = uzun.find((k) => k.model !== "anket_pka");
+  if (ilk.model === "anket_pka" && model !== undefined) {
+    parca.push(
+      en
+        ? `The survey is people's expectation; the best actual model is ${ad(model)}, at ${s(model.mae)} points since 2019.`
+        : `Anket insanların beklentisi; modeller arasında en iyisi ${ad(model)}, 2019'dan beri ${s(model.mae)} puan.`,
+    );
+  }
+  return parca.join(" ");
+}
+
+// "Hangi modeller 1,2'nin altında?": LLM listeyi eksik sayabildiği için kod karşılaştırır.
+// Yalnız bu ayın tahminleri içindir; hata, yıllık veya geçmiş soruları null döner.
+export function esikCevabi(soru: string, veri: SiteVeri, dil: Dil = "tr"): string | null {
+  const k = norm(soru);
+  if (!/model|tahmin|forecast/u.test(k)) return null;
+  if (/hata|yanıl|mae|yıllık|yearly|annual|error|miss|geçen|geçmiş|last|past|dolar|dollar|petrol|oil/u.test(k)) return null;
+  const alt = /altında|altinda|düşük|below|under|less than|lower than/u.test(k);
+  const ust = /üstünde|üzerinde|ustunde|uzerinde|yüksek|above|over|more than|higher than/u.test(k);
+  const sayi = k.match(/\d+(?:[.,]\d+)?/g);
+  if (alt === ust || sayi?.length !== 1) return null;
+  const esik = Number(sayi[0].replace(",", "."));
+  const en = dil === "en";
+  const s = (x: number) => (en ? fmt(x) : fmt(x).replace(".", ","));
+  const uyan = veri.nowcast.forecasts
+    .filter((t) => t.ok && t.point !== null && (alt ? t.point < esik : t.point > esik))
+    .sort((a, b) => (a.point as number) - (b.point as number))
+    .map((t) => `${modelAdi(t.model, dil)} (${en ? "" : "%"}${s(t.point as number)}${en ? "%" : ""})`);
+  const yon = en ? (alt ? "below" : "above") : alt ? "altında" : "üstünde";
+  if (uyan.length === 0) {
+    return en ? `No forecast for this month is ${yon} that.` : `Bu ay o değerin ${yon} tahmin yok.`;
+  }
+  return en
+    ? `This month ${uyan.length} forecast${uyan.length > 1 ? "s are" : " is"} ${yon} that: ${uyan.join(", ")}.`
+    : `Bu ay o değerin ${yon} ${uyan.length} tahmin var: ${uyan.join(", ")}.`;
+}
+
 function tahminSatiri(t: NowcastTahmin): string {
   if (!t.ok || t.point === null || t.lower === null || t.upper === null) {
-    return `- ${t.model}: tahmin yok (başarısız)`;
+    const neden = t.model === "anket_pka" ? "bu ayın anketi henüz veride yok" : "başarısız";
+    return `- ${modelAdi(t.model)}: tahmin yok (${neden})`;
   }
-  return `- ${t.model}: ${fmt(t.point)}% (bant ${fmt(t.lower)}–${fmt(t.upper)})`;
+  return `- ${modelAdi(t.model)}: ${fmt(t.point)}% (bant ${fmt(t.lower)}–${fmt(t.upper)})`;
 }
 
 function nowcastBloku(n: NowcastVeri): string {
@@ -206,14 +349,14 @@ function nowcastBloku(n: NowcastVeri): string {
       : `Yıllık türetme: ${fmt(n.yillik.point)}% ` +
         `(bant ${fmt(n.yillik.lower)}–${fmt(n.yillik.upper)}; temel: ${n.yillik.temel})`;
   return `Hedef ay: ${n.target_month} (veri kesiti: ${n.cutoff_date})\n` +
-    `Aylık tahminler (aylık %):\n${satirlar}\n${yillik}`;
+    `Aylık TÜFE (enflasyon) tahminleri, aylık %. Dolar kuru veya petrol tahmini DEĞİLDİR:\n${satirlar}\n${yillik}`;
 }
 
 function skorBloku(s: SkorlarVeri): string {
   const satirlar = s.scores
     .map(
       (k) =>
-        `- ${k.model} [${k.window}]: MAE ${fmt(k.mae)}, RMSE ${fmt(k.rmse)}, ` +
+        `- ${modelAdi(k.model)} [${k.window}]: MAE ${fmt(k.mae)}, RMSE ${fmt(k.rmse)}, ` +
         `n=${k.n}, %80 isabet ${(k.hit80_rate * 100).toFixed(0)}%`,
     )
     .join("\n");
@@ -230,7 +373,7 @@ function seriBloku(seriler: SeriVeri[]): string {
       return `- ${s.series} (${s.unit}), son 12 ay: ${degerler || "değer yok"}`;
     })
     .join("\n");
-  return `Seri değerleri (aylık seriler):\n${satirlar}`;
+  return `Seri değerleri (gerçekleşmiş geçmiş aylar, tahmin değil):\n${satirlar}`;
 }
 
 function metaBloku(m: MetaVeri): string {
@@ -248,6 +391,7 @@ function metaBloku(m: MetaVeri): string {
 export function derle(
   soru: string,
   veri: SiteVeri,
+  dil: Dil = "tr",
 ): { system: string; kullanici: string; baglam: string } {
   const system = [
     "Sen TR-Nowcast sitesinin veri asistanısın. Şu kurallara harfiyen uy:",
@@ -258,12 +402,20 @@ export function derle(
     "3. 'Tahmin' ile 'gerçek' ayrımını koru: nowcast bir tahmindir, %80 bandıyla " +
       "ve geçmiş MAE hatasıyla anlatılır; asla kesinlik iddiasında bulunma.",
     "4. Yatırım, portföy veya alım-satım tavsiyesi istenirse vermeyi reddet.",
-    "5. Sorunun dilinde cevap ver (Türkçe soruya Türkçe), tarafsız ve kısa ol.",
+    "5. Tahminlerin tamamı enflasyon içindir. Dolar kuru, petrol veya başka bir " +
+      "şey için tahmin varmış gibi konuşma; sorulursa verimde yok de.",
+    "6. Neden sorulursa modellerin neye baktığını BAĞLAM'daki açıklamadan anlat; " +
+      "bağlamda olmayan bir ekonomik sebep uydurma.",
+    dil === "en"
+      ? "7. Answer in English only, neutrally, in at most four short sentences. " +
+        "Translate model names: Ekonomist anketi = Economist survey, Enis'in modeli = " +
+        "Enis's model, Son ayın aynısı = Last month again, Geçen yılın aynısı = Last year again."
+      : "7. Türkçe cevap ver; tarafsız ol, en fazla dört kısa cümle kur.",
   ].join("\n");
   const seriler =
     veri.seriler === undefined ? "" : `\n\n${seriBloku(veri.seriler)}`;
   const baglam =
-    `${nowcastBloku(veri.nowcast)}\n\n${skorBloku(veri.scores)}${seriler}` +
+    `${nowcastBloku(veri.nowcast)}\n\nModeller neye bakar:\n${MODEL_ACIKLAMA}\n\n${skorBloku(veri.scores)}${seriler}` +
     `\n\n${metaBloku(veri.meta)}`;
   const kullanici =
     `SORU: ${soru}\n\n` +

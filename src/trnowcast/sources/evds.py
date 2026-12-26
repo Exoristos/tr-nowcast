@@ -35,6 +35,7 @@ import ipaddress
 import math
 import re
 import socket
+import time
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from urllib.parse import urlparse
@@ -63,6 +64,9 @@ UYARI_ARALIKLARI: dict[str, tuple[float, float]] = {
 _EVDS_HOST = "evds3.tcmb.gov.tr"
 _SERVIS_YOLU = "/igmevdsms-dis/"
 _ZAMAN_ASIMI = 30
+# Bağlantı hatası/zaman aşımı geçici olabiliyor (2026-12-24 anket çekimi böyle düştü).
+_DENEME = 3
+_BEKLEME_SN = 3.0
 # EVDS yanıt başına en fazla 1000 gözlem döndürür ve fazlasını baştan kırpar (canlı teyit);
 # günlük seride takvim günü başına 1 satır döndüğünden 900 günlük dilim sınıra ulaşamaz.
 _YANIT_SINIRI = 1000
@@ -130,15 +134,19 @@ def _guvenli_cek(url: str, api_key: str) -> dict:
         ):
             raise SourceError(f"Çözümlenen adres reddedildi (özel/loopback/reserved): {ip}")
 
-    try:
-        yanit = requests.get(
-            url,
-            headers={"key": api_key, "Accept": "application/json"},
-            timeout=_ZAMAN_ASIMI,
-            allow_redirects=False,
-        )
-    except requests.RequestException as hata:
-        raise SourceError(f"EVDS isteği başarısız ({url}): {hata}") from hata
+    for deneme in range(1, _DENEME + 1):
+        try:
+            yanit = requests.get(
+                url,
+                headers={"key": api_key, "Accept": "application/json"},
+                timeout=_ZAMAN_ASIMI,
+                allow_redirects=False,
+            )
+            break
+        except requests.RequestException as hata:
+            if deneme == _DENEME:
+                raise SourceError(f"EVDS isteği başarısız ({url}): {hata}") from hata
+            time.sleep(_BEKLEME_SN * deneme)
 
     if 300 <= yanit.status_code < 400:
         raise SourceError(

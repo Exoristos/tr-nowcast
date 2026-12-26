@@ -1,12 +1,14 @@
-# Ayın 3-8'i arası her gün 06:00 UTC'de veri çekip kalite kontrolünden geçen
-# veriyi repoya yazar. Pencere TÜİK TÜFE açıklama takvimine göre seçildi:
-# TÜİK aylık TÜFE'yi ayın ilk iş günü civarında açıklar, 3-8 aralığı
-# gecikmeli açıklamaları da yakalar.
+# Veri çekip kalite kontrolünden geçeni repoya yazar. İki pencere:
+# - ayın 3-8'i, 08:00 UTC: TÜİK aylık TÜFE'yi ayın 3'ü civarı 07:00 UTC'de açıklar;
+#   3-8 aralığı gecikmeli açıklamayı da yakalar.
+# - ayın 18, 22 ve 26'sı: TCMB anketi ay ortasında çıkar; bu koşumlar olmadan
+#   anket o ayın tahmin listesine hiç giremez.
 name: veri güncelleme
 
 on:
   schedule:
-    - cron: "0 6 3-8 * *" # ayın 3-8'i, 06:00 UTC (TÜİK açıklama penceresi)
+    - cron: "0 8 3-8 * *" # TÜİK açıklama penceresi
+    - cron: "0 8 18,22,26 * *" # TCMB anketi
   workflow_dispatch:
 
 # Veri commit'i varsayılan GITHUB_TOKEN ile push'lanacak; checkout token'ı
@@ -49,6 +51,11 @@ jobs:
       # exit 0 verir — site verisi eksik modelle de ayakta kalır.
       - name: Canlı nowcast (TSFM CPU fallback, çökerse ok:false ile atlanır)
         run: uv run trnowcast nowcast
+
+      # Yeni açıklanan ay varsa sekiz tahminciyi o ayda sınar; sıralama elle
+      # güncellenmez. Yeni ay yoksa hiçbir şey koşmaz.
+      - name: Yeni ayın skoru
+        run: uv run trnowcast backtest --eksik
 
       - name: Site veri ihracı
         run: uv run trnowcast export

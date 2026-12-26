@@ -60,7 +60,7 @@ describe("/api/sohbet — kapı testleri (mock binding)", () => {
     const cevap = govde.cevap as string;
     expect(cevap).toContain("MOCK");
     expect(cevap).toContain("2026-11");
-    expect(cevap).toContain("naive");
+    expect(cevap).toContain("Son ayın aynısı");
     expect(cevap).toContain("son 12 ay"); // seri değerleri bağlamda
   });
 

@@ -6,6 +6,15 @@
 <meta name="description" content="TR-Nowcast estimates Turkey's monthly inflation before the official release. Visitors guess five months, lift a yellow price tag and meet eight forecasters. Current forecast, model ranking and a box to ask the data.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
+<meta property="og:type" content="website">
+<meta property="og:title" content="TR-Nowcast: You go first">
+<meta property="og:description" content="Guess Turkey's inflation, lift the tag and meet eight forecasters.">
+<meta property="og:url" content="https://exoristos.dev/tr-nowcast/en/">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://exoristos.dev/tr-nowcast/onizleme-en.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://exoristos.dev/tr-nowcast/en/">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../stil.css">
@@ -25,9 +34,9 @@
 <div><ul id="hList" aria-label="Forecasts by model"></ul><p id="hNot"></p></div></div>
 </section>
 
-<section id="sira"><h2>The best forecaster is still human.</h2>
-<div class="yan"><p>Eight forecasters guessed the same months without seeing what came next. The number is how many points they missed by on average. The economist survey leads in both periods.</p>
-<div class="sec" role="group" aria-label="Period"><button type="button" data-n="95" aria-pressed="true">Since 2019</button><button type="button" data-n="24" aria-pressed="false">Last 24 months</button></div></div>
+<section id="sira"><h2 id="siraBas">The best forecaster is still human.</h2>
+<div class="yan"><p>Eight forecasters guessed the same months without seeing what came next. The number is how many points they missed by on average. <span id="siraNot">The economist survey leads in both periods.</span></p>
+<div class="sec" role="group" aria-label="Period"><button type="button" data-n="0" aria-pressed="true">Since 2019</button><button type="button" data-n="24" aria-pressed="false">Last 24 months</button></div></div>
 <ol id="tablo"></ol>
 </section>
 

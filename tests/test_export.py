@@ -105,6 +105,7 @@ def test_dosya_seti(site_verileri, sahte_model_arenasi, sabit_an):
         "scores.json",
         "meta.json",
         "chart.json",
+        "oyun.json",
         "series/tufe_aylik.json",
         "series/usd_aylik.json",
         "series/brent_aylik.json",

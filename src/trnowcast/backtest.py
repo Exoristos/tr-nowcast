@@ -24,6 +24,11 @@ from trnowcast.store import load_series, registry
 # Hedef ay M için kesit tarihi = M'nin son günü + bu kadar gün.
 CUTOFF_OFFSET_DAYS = 2
 
+# Günlük seride "tam ay" için izin verilen en uzun ardışık boşluk (gün). Kur ve
+# petrol hafta sonu/tatilde yayınlanmaz; 2010-2026'da biten aylarda en uzun boşluk
+# 6 gündür, 9 günlük bayram tatili de bu sınıra sığar.
+AZAMI_BOSLUK_GUN = 9
+
 
 @dataclass
 class ForecastPoint:
@@ -53,11 +58,25 @@ class ModelFailure(Exception):
     """
 
 
+def _ay_tam_mi(gunler: pd.Series, ay: pd.Period) -> bool:
+    """Ayın başı, sonu veya ortasında AZAMI_BOSLUK_GUN'den uzun boşluk yoksa True."""
+    bir_gun = pd.Timedelta(days=1)
+    sinirli = pd.concat(
+        [
+            pd.Series([ay.start_time - bir_gun]),
+            gunler.dt.normalize().drop_duplicates().sort_values(),
+            pd.Series([ay.end_time.normalize() + bir_gun]),
+        ],
+        ignore_index=True,
+    )
+    return (sinirli.diff().dt.days.max() - 1) <= AZAMI_BOSLUK_GUN
+
+
 def asof_monthly(seri: str, cutoff: pd.Timestamp) -> pd.DataFrame:
     """Serinin ``cutoff`` anında yayında olan aylarını ay-başı indeksli döndürür.
 
     Aylık seri: lag'i dolmuş ayların değerleri. Günlük seri: yalnız TAM ayların
-    ortalaması — ayın ilk ve son günü veride yoksa o ay tanımsızdır, satır eklenmez.
+    ortalaması — veride uzun boşluk varsa (``_ay_tam_mi``) o ay tanımsızdır, satır eklenmez.
     """
     meta = registry().get(seri)
     if meta is None:
@@ -79,10 +98,9 @@ def asof_monthly(seri: str, cutoff: pd.Timestamp) -> pd.DataFrame:
     satirlar: list[tuple[pd.Timestamp, float]] = []
     for p, g in df.groupby(ay):
         if gunluk:
-            # Tam ay tanımı: ayın TÜM takvim günleri veride olmalı; uçları dolu
-            # ama ortası delikli ay (kaynak kesintisi) da TANIMSIZ sayılır.
-            gun = g["date"].dt.normalize()
-            if gun.nunique() != p.days_in_month:
+            # Yarım ya da ortası delikli ay (kaynak kesintisi) TANIMSIZ sayılır;
+            # hafta sonu ve tatil boşluğu sayılmaz.
+            if not _ay_tam_mi(g["date"], p):
                 continue
             deger = g["value"].mean()
         else:

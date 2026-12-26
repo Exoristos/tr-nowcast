@@ -13,10 +13,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from trnowcast.models.tsfm_timesfm import DEFAULT_QUANTILES, SURLULER
+from trnowcast.models.suruculer import SURUCULER
+from trnowcast.models.tsfm_timesfm import DEFAULT_QUANTILES
 
 TUF = "turkiye_tufe_aylik_yuzde"
-USD, BRENT, FAO = SURLULER
+USD, BRENT, FAO = SURUCULER
 
 
 def kesit_sozluk(values, start="2018-01-01", seri=TUF):

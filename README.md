@@ -20,13 +20,13 @@ Tek sayfa, iki dil, tek Worker: statik varlıklar + `POST /api/sohbet`
 (detay: [site/README.md](site/README.md)). `/` Türkçe, `/en/` İngilizce; ikisi de
 her ekrana uyar. Eski `/m/` adresi ana sayfaya gider.
 
-Veri akışı: CI ayın 3-8'inde `fetch` + `quality` + `nowcast` + `export` koşar;
+Veri akışı: CI ayın 3-8'inde ve 18, 22, 26'sında `fetch` + `quality` + `nowcast` + `backtest --eksik` + `export` koşar;
 `trnowcast export` `nowcast.json`, `chart.json`, `series/*.json` ve parquet'ten
-özet istatistikleri (`scores.json`) üretip `site/assets_root/`'a kopyalar.
-Backtest arenası CI'da koşmaz — skorlar yerelde koşup repoya commit'lenen
-`data/processed/backtest_scores.parquet`'ten gelir (yukarıdaki «Model arenası»
-bölümü). Sayfa güncel tahmini bu depodaki
-`data/site/nowcast.json`'dan okur; ulaşamazsa yayınla gelen kopyayı kullanır.
+özet istatistikleri (`scores.json`) ve oyun/sıralama verisini (`oyun.json`) üretir.
+CI yalnız yeni açıklanan ayı sınar; tüm geçmişin sınavı yerelde koşulur
+(aşağıdaki «Model arenası» bölümü). Sayfa ve sohbet güncel veriyi bu depodaki
+`data/site/`'tan okur, ulaşamazsa yayınla gelen kopyayı kullanır; veri
+güncellemesi için yeniden yayın gerekmez.
 
 ### Yöntem ve dürüstlük (site)
 
@@ -83,15 +83,19 @@ sözleşmesi). Skorlar `data/processed/backtest_scores.parquet`'e yazılır.
 | `naive`, `seasonal_naive` | klasik baseline | tarihsel \|hata\| %80 persentili (min 0.2) | Faz 1 |
 | `arima`, `ets` | klasik statsmodels | aynı kural | Faz 1 |
 | `chronos2_uni` | Chronos-2 zero-shot (amazon/chronos-2) | 0.1/0.9 quantile | tek değişkenli; torch + GPU ister |
-| `timesfm3_mv` | TimesFM 3.0 zero-shot (google/timesfm-3.0-pytorch) | 0.1/0.9 quantile | çok değişkenli: USD/TRY, Brent, FAO gıda sürücüleri geçmiş kovaryatı olarak |
-| `bridge` | Bridge / MIDAS-lite (sklearn Ridge) | eğitim artığı %80 persentili (min 0.2) | yorumlanabilir: hedef 1/2/3-ay gecikme + sürücü 1-ay gecikme |
+| `timesfm3_mv` | TimesFM 3.0 zero-shot (google/timesfm-3.0-pytorch) | 0.1/0.9 quantile | çok değişkenli: USD/TRY, Brent, FAO gıda aylık % değişimleri geçmiş kovaryatı olarak |
+| `bridge` | Bridge / MIDAS-lite (sklearn Ridge) | eğitim artığı %80 persentili (min 0.2) | yorumlanabilir: hedef 1/2/3-ay gecikme + aylık % değişim olarak kur ve petrol (1 ay), FAO (2 ay) |
 | `anket_pka` | TCMB PKA beklentisi (dış yarışmacı) | tarihsel \|gerçek−anket\| %80 persentili | tahmin değil gözlemlenmiş beklenti; "uygun ortalama", hedef seriyle aynı soru |
 
-**CI TSFM koşmaz:** `chronos2_uni` ve `timesfm3_mv` model ağırlığı indirir ve
-GPU ister; GitHub Actions boru hattı TSFM koşmaz — TSFM'li tam koşum yerelde
-(`uv run trnowcast backtest --models all`) çalıştırılır ve skor parquet'i
-repoya commit'lenir. CI ve zamanlanmış koşum ağ modellerini yüklemeden
-`--models classic` ile aynı tabloyu klasik oyuncular için güncelleyebilir.
+**Tam sınav yerelde koşar:** `chronos2_uni` ve `timesfm3_mv` 95 ayda GPU ister
+(`uv run trnowcast backtest --models all`); skor parquet'i repoya commit'lenir.
+CI yalnız yeni ayı, işlemcide koşar (`backtest --eksik`).
+
+**2026-12 düzeltmesi:** Bu tarihe kadar günlük seriler "ayın her günü dolu"
+kuralına takılıyordu; hafta sonu verisi olmayan kur ve petrol modellere hiç
+ulaşmıyordu. Kural uzun boşluk ölçüsüne çevrildi, `bridge` ve `timesfm3_mv`
+baştan sınandı. Dönüşüm (aylık % değişim), aynı aylardaki hataya bakılarak
+seçildi; `bridge` skorunun bir miktar iyimser olması mümkündür.
 TSFM ağırlığı ilk kez indirmek ~GB ölçeğinde veri transferidir ve HF cache'e
 (repo dışına) iner; `data/raw`'a model dosyası konmaz.
 
@@ -148,8 +152,8 @@ bağımsız olarak da atlanır — yukarıdaki TÜİK yedek boru durumu).
 
 ## Otomatik güncelleme
 
-[.github/workflows/update.yml](.github/workflows/update.yml) ayın 3-8'inde her gün 06:00 UTC'de
-(TÜİK açıklama penceresi) `fetch` + `quality` çalıştırır; kalite kontrolünden geçen **gerçek veri
+[.github/workflows/update.yml](.github/workflows/update.yml) ayın 3-8'inde (TÜİK açıklama penceresi)
+ve 18, 22, 26'sında (TCMB anketi) 08:00 UTC'de `fetch` + `quality` çalıştırır; kalite kontrolünden geçen **gerçek veri
 (parquet) değiştiyse** repoya commit'lenir — registry/fetch_log zaman damgası güncellemeleri tek
 başına commit üretmez. GitHub arayüzünden elle tetikleme de mümkündür (workflow_dispatch).
 Zamanlanmış koşuda TÜİK yedek boru atlanır (yukarıdaki TÜİK yedek boru durumu); TÜFE ana

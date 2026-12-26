@@ -29,7 +29,7 @@ def _df(values, index):
 
 
 def kesit_kur(n=72, bas="2015-01-01", suruculer=(USD, BRENT, FAO)):
-    """Sentetik kesit: target(t) = 0.5*usd(t-1) + 2.0 + gürültü.
+    """Sentetik kesit: target(t) = 0.5*usd_değişim(t-1) + 2.0 + gürültü.
 
     Sürücüler bağımsız üretilir; hedef seri kesit sürücülerinden 1 ay gecikmeli
     kurulur — ridge bu ilişkiyi öğrenebilmeli. Dönen sözlükte beklenen koşullu
@@ -37,12 +37,13 @@ def kesit_kur(n=72, bas="2015-01-01", suruculer=(USD, BRENT, FAO)):
     """
     idx = pd.date_range(bas, periods=n, freq="MS")
     rng = np.random.default_rng(42)
-    usd = 10.0 + 0.1 * np.arange(n) + rng.normal(0, 0.5, n)
+    degisim = rng.normal(2.0, 1.5, n)  # kurun aylık % değişimi
+    usd = 10.0 * np.cumprod(1 + degisim / 100)
     brent = 60.0 + 5.0 * np.sin(np.arange(n) / 6.0)
     fao = 100.0 + 3.0 * np.cos(np.arange(n) / 4.0)
     eps = rng.normal(0, 0.3, n)
-    target = 0.5 * np.roll(usd, 1) + 2.0 + eps
-    target[0] = 20.0  # roll'un sardığı ilk değer yerine sabit başlangıç
+    target = 0.5 * np.roll(degisim, 1) + 2.0 + eps
+    target[0] = 3.0  # roll'un sardığı ilk değer yerine sabit başlangıç
     kesit = {TUF: _df(target, idx)}
     seriler = {USD: usd, BRENT: brent, FAO: fao}
     for ad in suruculer:
@@ -68,8 +69,8 @@ def BRIDGE_CAGIR(kesit):
 
 
 def beklenen_ortalama(kesit):
-    """target(hedef) = 0.5*usd(hedef-1) + 2.0 (sentetik üretim ilişkisi)."""
-    return 0.5 * float(kesit[USD]["value"].iloc[-1]) + 2.0
+    """target(hedef) = 0.5*usd_değişim(hedef-1) + 2.0 (sentetik üretim ilişkisi)."""
+    return 0.5 * float(kesit[USD]["value"].pct_change().iloc[-1]) * 100 + 2.0
 
 
 # --- ModelFn sözleşmesi -------------------------------------------------------
@@ -98,7 +99,7 @@ def test_bridge_sabitler_plana_uyumlu():
 
 
 def test_bridge_katsayilar_ogrenilir_nokta_makul():
-    # target = 0.5*usd(t-1) + 2 + gürültü; ridge nokta tahmini koşullu ortalama
+    # target = 0.5*usd_değişim(t-1) + 2 + gürültü; ridge nokta tahmini koşullu ortalama
     # civarına oturmalı (gürültü std 0.3 → tolerans 0.5), bant gürültü
     # persentilinde ama 0.2 tabanının üstünde kalmalı.
     kesit = kesit_kur()
@@ -125,8 +126,9 @@ def test_bridge_bant_gurultusuz_seride_tabana_oturur():
     # Gürültü yok: artıklar ~0 → bant 0.2 tabanına oturur (min 0.2 kuralı).
     n = 60
     idx = pd.date_range("2015-01-01", periods=n, freq="MS")
-    usd = 10.0 + 0.1 * np.arange(n)
-    target = 0.5 * np.concatenate([[usd[0]], usd[:-1]]) + 2.0
+    degisim = 2.0 + np.sin(np.arange(n))
+    usd = 10.0 * np.cumprod(1 + degisim / 100)
+    target = 0.5 * np.concatenate([[degisim[0]], degisim[:-1]]) + 2.0
     kesit = {TUF: _df(target, idx), USD: _df(usd, idx)}
     fp = BRIDGE_CAGIR(kesit)
     assert fp.point - fp.lower == pytest.approx(BANT_MIN)
@@ -167,6 +169,13 @@ def test_bridge_hic_surucu_yok_ile_calisir():
     fp = BRIDGE_CAGIR(kesit)
     assert isinstance(fp, ForecastPoint)
     assert np.isfinite(fp.point)
+
+
+def test_bridge_kur_seviyesi_degil_degisimi_onemli():
+    # Aynı değişimi veren 10 kat yüksek kur tahmini oynatmamalı.
+    kesit1, kesit2 = kesit_kur(), kesit_kur()
+    kesit2[USD] = kesit2[USD] * 10
+    assert BRIDGE_CAGIR(kesit1).point == pytest.approx(BRIDGE_CAGIR(kesit2).point)
 
 
 def test_bridge_surucu_son_ayi_eksikse_sutun_atlanir():

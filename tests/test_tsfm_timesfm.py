@@ -79,11 +79,11 @@ def test_timesfm3_mv_surucu_kovaryati_gecer(sahte):
 def test_timesfm3_mv_surucu_hizalamasi(sahte):
     # Sürücü satırı hedef bağlamıyla ay hizalı olmalı: hedefin son bağlam ayı
     # 2020-12, sürücünün oradaki değeri 10 + i*0.5 (2016-01 başlangıç) →
-    # i = 59, değer = 39.5. Yanlış hizalama bu testi bozar.
+    # i = 59, değer = 39.5, aylık değişim = 0.5/39. Yanlış hizalama bu testi bozar.
     kesit = suruculu_kesit([float(i) for i in range(36)])
     TIMESFM3_MV(kesit, sonraki_ay(kesit), TUF)
     cov = sahte.son_covariates
-    assert cov[0, -1] == pytest.approx(10.0 + 59 * 0.5)
+    assert cov[0, -1] == pytest.approx(0.5 / (10.0 + 58 * 0.5) * 100)
 
 
 def test_timesfm3_mv_surucusuz_graceful(sahte):

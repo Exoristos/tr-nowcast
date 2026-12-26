@@ -14,3 +14,7 @@ __pycache__/
 
 # Ortam
 .env
+
+# Araç önbellekleri
+node_modules/
+.wrangler/

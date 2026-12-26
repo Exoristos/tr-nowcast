@@ -206,6 +206,7 @@ def test_get_hata_yanitlari_sourceerror(monkeypatch, yanit, parca):
 
 
 def test_get_ag_hatasi_sourceerror(monkeypatch):
+    monkeypatch.setattr(evds, "_BEKLEME_SN", 0)
     _ag_sahtele(monkeypatch)
 
     def _patlat(url, **_):

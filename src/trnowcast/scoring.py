@@ -134,6 +134,15 @@ def save_scores(yeni: pd.DataFrame, yol: Path | None = None) -> Path:
     return yol
 
 
+def eksik_baslangic() -> str | None:
+    """Skor tablosunda henüz olmayan ilk açıklanmış ay (YYYY-AA); eksik yoksa None."""
+    son_veri = store.load_series(HEDEF_SERI)["date"].max().to_period("M")
+    if not skor_yolu().exists():
+        return f"{SCORE_START:%Y-%m}"
+    ilk = pd.read_parquet(skor_yolu())["target_month"].max().to_period("M") + 1
+    return str(ilk) if ilk <= son_veri else None
+
+
 def backtest_kos(
     start: str | None = None,
     end: str | None = None,

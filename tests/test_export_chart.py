@@ -248,3 +248,13 @@ def test_idempotentlik_iki_kosum_ayni_bayt(depo):
     assert birinci  # gerçekten dosya toplandı
     export_site()
     assert birinci == _hashler(site_yolu())
+
+
+def test_oyun_verisi_ve_veri_js(depo, tmp_path):
+    kok = tmp_path / "assets"
+    export_site(assets_root=kok)
+    oyun = json.loads((store.DATA_ROOT / "site" / "oyun.json").read_text(encoding="utf-8"))
+    assert len(oyun["t"]) == 8
+    assert all(len(satir) == len(oyun["g"]) for satir in oyun["t"])
+    js = (kok / "veri.js").read_text(encoding="utf-8")
+    assert json.loads(js.removeprefix("const VERI=").rstrip(";\n")) == oyun

@@ -2,8 +2,8 @@
 
 Worker statik dosyaları servis eder ve
 sohbet endpoint'i barındırır (`src/worker.ts`, `src/prompt.ts`, `src/dogrula.ts`).
-Veri kaynağı `trnowcast export` çıktısı (`data/site/`); veri güncellemesi = yeni
-commit, deploy `.github/workflows/deploy-site.yml` ile workers.dev'e yapılır.
+Veri kaynağı `trnowcast export` çıktısı (`data/site/`); sayfa ve sohbet onu GitHub'dan
+okur (`VERI_KOK`), ulaşamazsa yayınla gelen kopyayı kullanır. Deploy `.github/workflows/deploy-site.yml` ile workers.dev'e yapılır.
 
 ## Dosyalar
 
@@ -20,7 +20,8 @@ commit, deploy `.github/workflows/deploy-site.yml` ile workers.dev'e yapılır.
 
 ## POST `/api/sohbet` — sözleşme
 
-Gövde: `{"soru": string}` (boş olmayan metin). Başarılı yanıt 200:
+Gövde: `{"soru": string, "dil"?: "tr" \| "en"}` (soru en fazla 300 karakter; `dil` sayfanın dili,
+sorunun dili belirsizse kullanılır). Başarılı yanıt 200:
 
 | Alan | Tip | Açıklama |
 |---|---|---|
@@ -28,7 +29,8 @@ Gövde: `{"soru": string}` (boş olmayan metin). Başarılı yanıt 200:
 | `kaynak` | `"veri"` \| `"red"` \| `"tavsiye_redi"` | Yanıtın geldiği katman |
 | `dikkat` | string \| null | Sayı doğrulama uyarısı; `"cevapta doğrulanamayan sayı var"` dolu geldiğinde cevap güvenilir değil sayılmalıdır |
 
-Hata yanıtı: `{"hata": string}` — 400 (gövde/soru geçersiz), 405 (POST değil),
+Hata yanıtı: `{"hata": string}` — 400 (gövde/soru geçersiz), 405 (POST değil), 413 (gövde uzun),
+429 (kişi başı dakikada 8 ya da toplam 60 soru aşıldı),
 500 (beklenmedik), 502 (LLM çağrısı başarısız veya boş), 503 (site verisi
 yüklenemedi/şema dışı).
 
@@ -40,6 +42,8 @@ yüklenemedi/şema dışı).
 | Bağlam kaynağı | Prompt metni yalnız `data/site/*.json`'dan derlenir (`derle`); başka kaynak giremez |
 | Sayı doğrulama | Cevaptaki her sayı yalnız BAĞLAM bölümüyle karşılaştırılır (`dogrula`); kullanıcının sorusuna gömdüğü sayılar doğrulanmış sayılmaz. Bağlamda olmayan sayı → `dikkat: "cevapta doğrulanamayan sayı var"`, sessiz geçilmez |
 | Tavsiye kalkanı | Yatırım/alım-satım sorusu LLM'e hiç gitmez; kod seviyesinde sabit `TAVSIYE_REDI` şablonu döner (`kaynak: "tavsiye_redi"`) |
+| Kur/petrol geleceği | "Dolar ne olur?" soruları LLM'e gitmez; sitede yalnız geçmiş değerleri var (`kaynak: "red"`) |
+| En iyi model | Cevap skor tablosundan kodla hesaplanır |
 | Kesinlik şablonu | "Kesin mi?" sorusu bant + MAE ile belirsizliği anlatan şablonla yanıtlanır; kesinlik iddiası diline cevap verilemez. Şablonun sabiti olan %80 yalnız bu cevap için beyaz listelenir |
 | Veri-dışı red | Veride olmayan konu sorulursa cevap veri-dışı red kalıbıyla döner (`kaynak: "red"`); bağlama veri-dışı sayı sızmaz |
 | MOCK=1 | LLM çağrısı hiç yapılmaz: veri sorusunda derlenen bağlam özeti, aksi halde veri-dışı red döner (CI/yerel testler bununla koşar) |

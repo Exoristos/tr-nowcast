@@ -77,6 +77,7 @@ def export_site(out_dir: Path | None = None, assets_root: Path | None = None) ->
         _yaz(hedef / "scores.json", _scores(skor_df, uretim)),
         _yaz(hedef / "meta.json", _meta(uretim)),
         _yaz(hedef / "chart.json", _chart(skor_df)),
+        _yaz(hedef / "oyun.json", _oyun(skor_df)),
     ]
     seriler = hedef / "series"
     seriler.mkdir(exist_ok=True)
@@ -88,6 +89,9 @@ def export_site(out_dir: Path | None = None, assets_root: Path | None = None) ->
             kopya = kok / y.relative_to(hedef)
             kopya.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(y, kopya)
+        # Oyun ilk karede veri ister: aynı içerik eşzamanlı script olarak da yazılır.
+        oyun = json.dumps(_oyun(skor_df), ensure_ascii=False, separators=(",", ":"))
+        (kok / "veri.js").write_text(f"const VERI={oyun};\n", encoding="utf-8")
     return sorted(yazilan)
 
 
@@ -161,6 +165,29 @@ def _chart(skor_df: pd.DataFrame) -> dict:
         "band_lo": medyanlar("lower"),
         "band_hi": medyanlar("upper"),
         "windows": {"m12": iso[-SON12_AY:], "m24": iso[-24:], "all": iso},
+    }
+
+
+# Sayfadaki oyun ve sıralama bu sırayı bekler (assets_root/ortak.js AD dizisi).
+OYUN_MODELLERI = (
+    "anket_pka", "chronos2_uni", "bridge", "timesfm3_mv",
+    "arima", "ets", "naive", "seasonal_naive",
+)
+
+
+def _oyun(skor_df: pd.DataFrame) -> dict:
+    """Oyun ve sıralama verisi: g = gerçekler, t = model başına tahminler (ay sıralı)."""
+    df = skor_df[skor_df["actual"].notna()]
+    aylar = sorted(pd.unique(df["target_month"]))
+
+    def yuvarla(seri: pd.Series) -> list[float | None]:
+        return [None if pd.isna(x) else round(float(x), 2) for x in seri.reindex(aylar)]
+
+    tahmin = {ad: g.set_index("target_month")["point"] for ad, g in df.groupby("model")}
+    return {
+        "bas": pd.Timestamp(aylar[0]).strftime("%Y-%m") if aylar else None,
+        "g": yuvarla(df.groupby("target_month")["actual"].first()),
+        "t": [yuvarla(tahmin.get(ad, pd.Series(dtype=float))) for ad in OYUN_MODELLERI],
     }
 
 

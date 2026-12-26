@@ -1,5 +1,15 @@
 # DESIGN.md — TR-Nowcast görsel kimlik
 
+**Güncel yön (2026-12-24): "Önce sen söyle".** Sarı fiyat etiketi ve büyük, dar Archivo
+rakamlar. Kağıt `#fbfaf6`, mürekkep `#17140c`, etiket sarısı `#ffd60a`, gerçekleşen değer
+kırmızısı `#d9001b`. Tek sayfa her ekranda çalışır. 1300 pikselin altında tahminci adları
+kısalır, 960'ın altında etiket açılınca tamamen çekilir ki adların üstünü örtmesin.
+Kaynak: `site/assets_root/stil.css`.
+
+Aşağısı artık kullanılmayan eski "Nihai Terminal" yönünün kaydıdır.
+
+---
+
 **DURUM: KULLANICI KARARI VERİLDİ (2026-11-08).** Kullanıcı Stitch'te kendi tasarımını üretti:
 "TR-Nowcast Scientific Terminal" tasarım sistemi (Modern Web Sitesi Tasarımı projesi).
 **SCREEN_6 — "Türkçe Nihai Masaüstü Terminali"** ("Kusursuz İstatistiksel Veri Terminali")

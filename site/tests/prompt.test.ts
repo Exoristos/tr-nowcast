@@ -15,7 +15,7 @@ describe("derle — prompt derleyici (saf fonksiyon)", () => {
   it("kullanıcı mesajı bağlam özetini taşır: hedef ay, model adı, MAE", () => {
     const { kullanici } = derle("arima bu ay ne diyor?", veri);
     expect(kullanici).toContain("2026-11");
-    expect(kullanici).toContain("naive");
+    expect(kullanici).toContain("Son ayın aynısı");
     expect(kullanici).toContain("tahmin yok"); // başarısız model satırı
     expect(kullanici).toContain("1.25"); // arima MAE
   });

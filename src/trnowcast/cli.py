@@ -31,7 +31,7 @@ from trnowcast import store
 from trnowcast.cli_canli import export_cmd, nowcast_cmd
 from trnowcast.models import modeller_sec
 from trnowcast.quality import CheckResult, check_series
-from trnowcast.scoring import backtest_kos, skor_yolu, tablo_satirlari
+from trnowcast.scoring import backtest_kos, eksik_baslangic, skor_yolu, tablo_satirlari
 from trnowcast.sources import SourceError, evds, fao, fred, survey, tuik
 
 
@@ -235,8 +235,15 @@ def quality() -> None:
 @click.option("--models", "modeller", default="all", show_default=True,
               metavar="classic | all | CSV",
               help="Arenadan seçim: 'classic' (Faz 1 dörtlüsü), 'all' (8 yarışmacı), CSV.")
-def backtest(baslangic: str | None, bitis: str | None, modeller: str) -> None:
+@click.option("--eksik", is_flag=True,
+              help="Yalnız skoru olmayan yeni ayları koşar; yeni ay yoksa bir şey yapmaz.")
+def backtest(baslangic: str | None, bitis: str | None, modeller: str, eksik: bool) -> None:
     """Seçilen modellerle backtest koşar; skorları parquet'e yazar, özet tabloyu basar."""
+    if eksik:
+        baslangic = eksik_baslangic()
+        if baslangic is None:
+            click.echo("Skoru eksik ay yok.")
+            return
     try:
         models = modeller_sec(modeller)
     except ValueError as hata:

@@ -1,8 +1,9 @@
 """Bridge / MIDAS-lite model (T17) — yorumlanabilir çok değişkenli.
 
-Tasarım matrisi: hedef serinin 1/2/3-ay gecikmesi + her sürücünün 1-ay
-gecikmesi (usd_try_gunluk, brent_gunluk, fao_gida_endeks; kesitte yoksa o
-sütun atlanır) + sabit. ``Ridge(alpha=1.0)`` cutoff kesitinde fit edilir;
+Tasarım matrisi: hedef serinin 1/2/3-ay gecikmesi + sürücülerin aylık % değişimi
+(usd_try_gunluk ve brent_gunluk 1 ay, fao_gida_endeks 2 ay gecikmeli; kesitte
+yoksa o sütun atlanır) + sabit. FAO bir ay geç yayımlandığı için canlı tahminde
+1-ay gecikmesi çoğu gün yoktur; 2 ay, canlı koşumla sınavı aynı veriye eşitler. ``Ridge(alpha=1.0)`` cutoff kesitinde fit edilir;
 ``fit_intercept=True`` sabit terimdir ve cezalandırılmaz. Nokta = hedef aya
 tek adım öngörü; bant = eğitim artığının mutlak değerlerinin %80 persentili
 (min 0.2 — Faz 1 naive kuralı gibi eğitim kesitinden kurulur). Eğitim satırı
@@ -27,9 +28,10 @@ import numpy as np
 import pandas as pd
 
 from trnowcast.backtest import ForecastPoint, ModelFailure
+from trnowcast.models.suruculer import SURUCULER, aylik_degisim
 
 MODEL_ADI = "bridge"
-SURUCULER = ("usd_try_gunluk", "brent_gunluk", "fao_gida_endeks")
+SURUCU_GECIKMESI = {"usd_try_gunluk": 1, "brent_gunluk": 1, "fao_gida_endeks": 2}
 HEDEF_GECIKMELER = (1, 2, 3)
 MIN_EGITIM_SATIRI = 36
 BANT_MIN = 0.2
@@ -65,13 +67,12 @@ def BRIDGE(kesit: dict[str, pd.DataFrame], hedef_ay: pd.Timestamp, target: str) 
             f"({hedef_ay:%Y-%m})"
         )
 
-    # Sürücü sütunları: kesitte olan VE hedef-1 ayında değeri bulunanlar.
-    # (hedef-1 değeri olmayan sürücünün sütunu atlanır — graceful.)
-    onceki_ay = hedef_p - 1
+    # Sürücü sütunları: kesitte olan VE gecikme ayında değişimi bulunanlar;
+    # diğerlerinin sütunu atlanır (graceful).
     suruculer: dict[str, pd.Series] = {}
     for ad in SURUCULER:
-        s = _ay_serisi(kesit, ad)
-        if s is not None and onceki_ay in s.index:
+        s = aylik_degisim(kesit, ad)
+        if s is not None and np.isfinite(s.get(hedef_p - SURUCU_GECIKMESI[ad], np.nan)):
             suruculer[ad] = s
 
     # Tahmin satırı önce kurulur: sürücü sütun kümesi bununla aynı olmalı.
@@ -80,12 +81,12 @@ def BRIDGE(kesit: dict[str, pd.DataFrame], hedef_ay: pd.Timestamp, target: str) 
         if tahmin_satiri[f"hedef_g{k}"] is None or not np.isfinite(tahmin_satiri[f"hedef_g{k}"]):
             raise ModelFailure(f"{MODEL_ADI}: hedef gecikme değeri yok (t-{k}, {hedef_p - k})")
     for ad, s in suruculer.items():
-        tahmin_satiri[f"surucu_{ad}"] = float(s.loc[onceki_ay])
+        tahmin_satiri[f"surucu_{ad}"] = float(s.loc[hedef_p - SURUCU_GECIKMESI[ad]])
 
-    # Eğitim matrisi: satır ayı t, hedef(t) = f(hedef t-1/-2/-3, sürücü t-1, sabit).
+    # Eğitim matrisi: satır ayı t, hedef(t) = f(hedef t-1/-2/-3, gecikmeli sürücü, sabit).
     sutunlar: dict[str, pd.Series] = {f"hedef_g{k}": _gecikme(hedef_s, k) for k in HEDEF_GECIKMELER}
     for ad, s in suruculer.items():
-        sutunlar[f"surucu_{ad}"] = _gecikme(s, 1).reindex(hedef_s.index)
+        sutunlar[f"surucu_{ad}"] = _gecikme(s, SURUCU_GECIKMESI[ad]).reindex(hedef_s.index)
     # Eğitim satırları yalnız hedefin gözlemlendiği aylar: gecikme sütunlarının
     # PeriodIndex birleşimi hedef ayın ötesine taşabilir — satır düşürmeden sınırla.
     X = pd.DataFrame(sutunlar).loc[: hedef_s.index[-1]].dropna()

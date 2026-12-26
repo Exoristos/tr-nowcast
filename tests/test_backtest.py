@@ -123,6 +123,27 @@ def test_gunluk_delikli_ay_kesite_girmez(data_root):
     assert kesit.loc["2019-03-01", "value"] == pytest.approx(30.0)
 
 
+def test_is_gunu_serisi_tam_ay_sayilir(data_root):
+    # Kur ve petrol hafta sonu yayınlanmaz; 9 günlük bayram tatili de ayı düşürmez.
+    gunler = pd.bdate_range("2019-01-01", "2019-06-30")
+    gunler = gunler[~((gunler >= "2019-06-01") & (gunler <= "2019-06-09"))]
+    save_series(
+        make_meta(name="is_gunu", frequency="günlük", publication_lag_days=1),
+        make_df(gunler, [5.0] * len(gunler), "is_gunu"),
+    )
+    kesit = asof_monthly("is_gunu", pd.Timestamp("2019-07-02"))
+    assert list(kesit.index) == list(pd.date_range("2019-01-01", "2019-06-01", freq="MS"))
+
+
+def test_depodaki_suruculer_modellere_ulasir():
+    # Asıl veriyle: kur ve petrol kesitte boş kalırsa modeller sessizce sürücüsüz
+    # koşar (2026-12'ye kadar böyleydi; sentetik testler bunu yakalamadı).
+    for ad in ("usd_try_gunluk", "brent_gunluk", "fao_gida_endeks"):
+        kesit = asof_monthly(ad, pd.Timestamp("2026-12-02"))
+        son = kesit.loc["2012-01-01":"2026-10-01"]
+        assert len(son) == 178, f"{ad}: {len(son)} ay"
+
+
 def test_model_kesitinde_yarim_ay_yok(data_root):
     # run_backtest'in modele verdiği sözlükte de yarım ay satırı olmamalı.
     dates = list(pd.date_range("2019-02-01", "2019-02-28")) + ["2019-03-01", "2019-03-10"]

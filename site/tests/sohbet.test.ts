@@ -4,6 +4,7 @@ import {
   derle, dilBul, enIyiCevabi, enIyiMi, esikCevabi, gelecekSorulariMi, tavsiyeSorulariMi,
   TAVSIYE_REDI_EN, VERI_DISI_REDI_EN,
 } from "../src/prompt";
+import { DakikaSayaci, KISI_DAKIKA } from "../src/kota";
 import type { Env } from "../src/worker";
 import { calistir, ctx, mockEnv } from "./ortam";
 import { veri } from "./veri";
@@ -51,7 +52,10 @@ describe("dil", () => {
   it("İngilizce soruya İngilizce sabit cevap döner", async () => {
     expect((await sor({ soru: "Should I buy dollars now?" })).govde.cevap).toBe(TAVSIYE_REDI_EN);
     expect((await sor({ soru: "What will the dollar be tomorrow?" })).govde.cevap).toBe(VERI_DISI_REDI_EN);
-    expect(derle("x", veri, "en").system).toContain("Answer in English only");
+    const { system, baglam } = derle("x", veri, "en");
+    expect(system).toContain("Answer in English only");
+    expect(baglam).toContain("Last month again: 2.58%");
+    expect(baglam).not.toMatch(/tahmin|bant|kaynak/);
   });
 });
 
@@ -92,12 +96,21 @@ describe("eşik sorusu", () => {
 });
 
 describe("sınırlar", () => {
-  const sinir = (success: boolean) => ({ limit: async () => ({ success }) }) as unknown as RateLimit;
+  const kota = (var_: boolean) => ({ KOTA: { idFromName: () => "x", get: () => ({ izin: async () => var_ }) } as unknown as Env["KOTA"],
+    MOCK: undefined, AI: { run: async () => ({ response: "tamam" }) } as unknown as Env["AI"] });
   it("uzun soru ve çok istek reddedilir", async () => {
     expect((await sor({ soru: "a".repeat(301) })).durum).toBe(400);
     expect((await sor({ soru: "a".repeat(5000) })).durum).toBe(413);
-    expect((await sor({ soru: "enflasyon ne?" }, { KISI_SINIRI: sinir(false) })).durum).toBe(429);
-    expect((await sor({ soru: "enflasyon ne?" }, { KISI_SINIRI: sinir(true), TOPLAM_SINIR: sinir(false) })).durum).toBe(429);
-    expect((await sor({ soru: "enflasyon ne?" }, { KISI_SINIRI: sinir(true), TOPLAM_SINIR: sinir(true) })).durum).toBe(200);
+    expect((await sor({ soru: "enflasyon ne?" }, kota(true))).durum).toBe(200);
+    expect((await sor({ soru: "enflasyon ne?" }, kota(false))).durum).toBe(429);
+    // Koddan gelen cevap yapay zekâ kotası harcamaz.
+    expect((await sor({ soru: "Hangi model en iyi?" }, kota(false))).durum).toBe(200);
+  });
+  it("kişi başı dakikada 8 soru, sonra yeniden açılır", () => {
+    const s = new DakikaSayaci();
+    for (let i = 0; i < KISI_DAKIKA; i++) expect(s.izin("a", i)).toBe(true);
+    expect(s.izin("a", 100)).toBe(false);
+    expect(s.izin("b", 100)).toBe(true);
+    expect(s.izin("a", 60_001)).toBe(true);
   });
 });

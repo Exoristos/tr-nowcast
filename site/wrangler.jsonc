@@ -15,11 +15,9 @@
   ],
   "ai": { "binding": "AI" },
   "vars": { "VERI_KOK": "https://raw.githubusercontent.com/Exoristos/tr-nowcast/master/data/site" },
-  // Yapay zekâ kotası dışarıdan tüketilmesin: kişi başı dakikada 8, toplam 60 soru.
-  "ratelimits": [
-    { "name": "KISI_SINIRI", "namespace_id": "4101", "simple": { "limit": 8, "period": 60 } },
-    { "name": "TOPLAM_SINIR", "namespace_id": "4102", "simple": { "limit": 60, "period": 60 } }
-  ],
+  // Yapay zekâ kotası dışarıdan tüketilmesin (sınırlar: src/kota.ts).
+  "durable_objects": { "bindings": [{ "name": "KOTA", "class_name": "Kota" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Kota"] }],
   "assets": {
     "directory": "./assets_root",
     "binding": "ASSETS"

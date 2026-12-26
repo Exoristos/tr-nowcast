@@ -30,7 +30,7 @@ sorunun dili belirsizse kullanılır). Başarılı yanıt 200:
 | `dikkat` | string \| null | Sayı doğrulama uyarısı; `"cevapta doğrulanamayan sayı var"` dolu geldiğinde cevap güvenilir değil sayılmalıdır |
 
 Hata yanıtı: `{"hata": string}` — 400 (gövde/soru geçersiz), 405 (POST değil), 413 (gövde uzun),
-429 (kişi başı dakikada 8 ya da toplam 60 soru aşıldı),
+429 (yapay zekâya giden soru sınırı: kişi başı dakikada 8, toplam günde 500),
 500 (beklenmedik), 502 (LLM çağrısı başarısız veya boş), 503 (site verisi
 yüklenemedi/şema dışı).
 

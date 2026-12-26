@@ -2,6 +2,7 @@
 // MOCK kod yolu yalnız test ortamı içindir; deploy edilen worker'da MOCK var'ı
 // tanımlı değildir, sohbet canlı LLM'e gider (plan T27: MOCK kaldırıldı).
 import { dogrula } from "./dogrula";
+import type { Kota } from "./kota";
 import {
   derle,
   dilBul,
@@ -25,6 +26,8 @@ import {
   type SiteVeri,
 } from "./prompt";
 
+export { Kota } from "./kota";
+
 export interface Env {
   AI: Ai;
   ASSETS: Fetcher;
@@ -32,9 +35,8 @@ export interface Env {
   MOCK?: string;
   /** Güncel site verisinin kökü (GitHub). Tanımsızsa yayınla gelen kopya okunur. */
   VERI_KOK?: string;
-  /** Kişi başı ve toplam soru sınırı; testte tanımsız olabilir. */
-  KISI_SINIRI?: RateLimit;
-  TOPLAM_SINIR?: RateLimit;
+  /** Yapay zekâya giden soru sınırı; testte tanımsız olabilir. */
+  KOTA?: DurableObjectNamespace<Kota>;
 }
 
 export interface SohbetYanit {
@@ -141,10 +143,10 @@ async function veriYukle(env: Env, temel: string): Promise<SiteVeri> {
   return veriOku(yerel);
 }
 
-async function sinirAsildi(env: Env, istek: Request): Promise<boolean> {
+async function kotaVar(env: Env, istek: Request): Promise<boolean> {
+  if (!env.KOTA) return true;
   const kisi = istek.headers.get("cf-connecting-ip") ?? "bilinmiyor";
-  if (env.KISI_SINIRI && !(await env.KISI_SINIRI.limit({ key: kisi })).success) return true;
-  return env.TOPLAM_SINIR !== undefined && !(await env.TOPLAM_SINIR.limit({ key: "hepsi" })).success;
+  return env.KOTA.get(env.KOTA.idFromName("genel")).izin(kisi);
 }
 
 async function veriOku(oku: Oku): Promise<SiteVeri> {
@@ -216,7 +218,6 @@ export default {
     // Beklenmedik her hata (veri yüklenememesi, bağlam derleme sorunları) JSON
     // gövdesiyle döner; workerd çökmesine izin verilmez.
     try {
-      if (await sinirAsildi(env, request)) return jsonYanit({ hata: "çok fazla soru" }, 429);
       let veri: SiteVeri;
       try {
         veri = await veriYukle(env, url.origin);
@@ -263,6 +264,7 @@ export default {
         return jsonYanit({ cevap: VERI_DISI_REDI, kaynak: "red", dikkat: null }, 200);
       }
 
+      if (!(await kotaVar(env, request))) return jsonYanit({ hata: "çok fazla soru" }, 429);
       const { system, kullanici, baglam } = derle(soru, veri, dil);
       try {
         const sonuc = (await env.AI.run(AI_MODEL, {

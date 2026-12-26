@@ -160,6 +160,15 @@ const MODEL_ACIKLAMA = [
   "- Son ayın aynısı / Geçen yılın aynısı: karşılaştırma için basit tekrar kuralları.",
 ].join("\n");
 
+const MODEL_ACIKLAMA_EN = [
+  "- Economist survey: what market participants tell the central bank they expect; not a model.",
+  "- Chronos-2: ready-made AI model that sees only past inflation.",
+  "- TimesFM: ready-made AI model that sees past inflation plus changes in the dollar rate, oil and food prices.",
+  "- Enis's model: regression on the last three months of inflation plus changes in the dollar rate, oil and food prices.",
+  "- ARIMA and ETS: classic statistical methods that see only past inflation.",
+  "- Last month again / Last year again: simple repeat rules, for comparison.",
+].join("\n");
+
 function norm(metin: string): string {
   return metin.toLocaleLowerCase("tr");
 }
@@ -333,55 +342,93 @@ export function esikCevabi(soru: string, veri: SiteVeri, dil: Dil = "tr"): strin
     : `Bu ay o değerin ${yon} ${uyan.length} tahmin var: ${uyan.join(", ")}.`;
 }
 
-function tahminSatiri(t: NowcastTahmin): string {
+function tahminSatiri(t: NowcastTahmin, en: boolean): string {
+  const ad = modelAdi(t.model, en ? "en" : "tr");
   if (!t.ok || t.point === null || t.lower === null || t.upper === null) {
-    const neden = t.model === "anket_pka" ? "bu ayın anketi henüz veride yok" : "başarısız";
-    return `- ${modelAdi(t.model)}: tahmin yok (${neden})`;
+    const anket = t.model === "anket_pka";
+    return en
+      ? `- ${ad}: no forecast (${anket ? "this month's survey is not in the data yet" : "failed"})`
+      : `- ${ad}: tahmin yok (${anket ? "bu ayın anketi henüz veride yok" : "başarısız"})`;
   }
-  return `- ${modelAdi(t.model)}: ${fmt(t.point)}% (bant ${fmt(t.lower)}–${fmt(t.upper)})`;
+  return `- ${ad}: ${fmt(t.point)}% (${en ? "band" : "bant"} ${fmt(t.lower)}–${fmt(t.upper)})`;
 }
 
-function nowcastBloku(n: NowcastVeri): string {
-  const satirlar = n.forecasts.map(tahminSatiri).join("\n");
+function nowcastBloku(n: NowcastVeri, en: boolean): string {
+  const satirlar = n.forecasts.map((t) => tahminSatiri(t, en)).join("\n");
+  const y = n.yillik;
+  if (en) {
+    return `Target month: ${n.target_month} (data as of ${n.cutoff_date})\n` +
+      `Monthly CPI inflation forecasts for this month, in % per month. These are NOT exchange rate or oil forecasts:\n${satirlar}\n` +
+      (y === null ? "Implied yearly inflation: none"
+        : `Implied yearly inflation: ${fmt(y.point)}% (band ${fmt(y.lower)}–${fmt(y.upper)})`);
+  }
   const yillik =
-    n.yillik === null
+    y === null
       ? "Yıllık türetme: yok"
-      : `Yıllık türetme: ${fmt(n.yillik.point)}% ` +
-        `(bant ${fmt(n.yillik.lower)}–${fmt(n.yillik.upper)}; temel: ${n.yillik.temel})`;
+      : `Yıllık türetme: ${fmt(y.point)}% ` +
+        `(bant ${fmt(y.lower)}–${fmt(y.upper)}; temel: ${y.temel})`;
   return `Hedef ay: ${n.target_month} (veri kesiti: ${n.cutoff_date})\n` +
     `Aylık TÜFE (enflasyon) tahminleri, aylık %. Dolar kuru veya petrol tahmini DEĞİLDİR:\n${satirlar}\n${yillik}`;
 }
 
-function skorBloku(s: SkorlarVeri): string {
+const PENCERE_EN: Record<string, string> = {
+  "2019→bugün": "since 2019",
+  "son 24 ay": "last 24 months",
+  "tam geçmiş": "full history",
+};
+
+function skorBloku(s: SkorlarVeri, en: boolean): string {
   const satirlar = s.scores
     .map(
       (k) =>
-        `- ${modelAdi(k.model)} [${k.window}]: MAE ${fmt(k.mae)}, RMSE ${fmt(k.rmse)}, ` +
-        `n=${k.n}, %80 isabet ${(k.hit80_rate * 100).toFixed(0)}%`,
+        `- ${modelAdi(k.model, en ? "en" : "tr")} [${en ? (PENCERE_EN[k.window] ?? k.window) : k.window}]: ` +
+        `MAE ${fmt(k.mae)}, RMSE ${fmt(k.rmse)}, n=${k.n}, ` +
+        `${en ? "80% band hit rate" : "%80 isabet"} ${(k.hit80_rate * 100).toFixed(0)}%`,
     )
     .join("\n");
-  return `Model karşılaştırma skorları (gerçek aylara karşı):\n${satirlar}`;
+  return `${en ? "Past accuracy (lower MAE is better)" : "Model karşılaştırma skorları (gerçek aylara karşı)"}:\n${satirlar}`;
 }
 
-function seriBloku(seriler: SeriVeri[]): string {
+const SERI_EN: Record<string, string> = {
+  turkiye_tufe_aylik_yuzde: "Actual monthly CPI inflation, %",
+  usd_try_gunluk: "USD/TRY monthly average, lira per dollar",
+  brent_gunluk: "Brent oil monthly average, USD per barrel",
+  fao_gida_endeks: "FAO food price index",
+  tufe_beklenti_pka: "Economist survey, expected monthly CPI inflation, %",
+};
+
+function seriBloku(seriler: SeriVeri[], en: boolean): string {
   const satirlar = seriler
     .map((s) => {
       const son12 = s.points.slice(-12);
       const degerler = son12
         .map(([tarih, deger]) => `${tarih.slice(0, 7)}:${deger.toFixed(2)}`)
         .join(", ");
-      return `- ${s.series} (${s.unit}), son 12 ay: ${degerler || "değer yok"}`;
+      return en
+        ? `- ${SERI_EN[s.series] ?? s.series}, last 12 months: ${degerler || "no values"}`
+        : `- ${s.series} (${s.unit}), son 12 ay: ${degerler || "değer yok"}`;
     })
     .join("\n");
-  return `Seri değerleri (gerçekleşmiş geçmiş aylar, tahmin değil):\n${satirlar}`;
+  return `${en ? "Series values (past months that happened, not forecasts)" : "Seri değerleri (gerçekleşmiş geçmiş aylar, tahmin değil)"}:\n${satirlar}`;
 }
 
-function metaBloku(m: MetaVeri): string {
+function metaBloku(m: MetaVeri, en: boolean): string {
   const satirlar = Object.entries(m.registry)
-    .map(([ad, kayit]) => `- ${ad}: kaynak ${String(kayit.source ?? "bilinmiyor")}`)
+    .map(([ad, kayit]) => `- ${ad}: ${en ? "source" : "kaynak"} ${String(kayit.source ?? (en ? "unknown" : "bilinmiyor"))}`)
     .join("\n");
-  return `Veri kaynakları:\n${satirlar}`;
+  return `${en ? "Data sources" : "Veri kaynakları"}:\n${satirlar}`;
 }
+
+const SYSTEM_EN = [
+  "You are the data assistant of the TR-Nowcast site. Follow these rules strictly:",
+  "1. Use only the data in the CONTEXT section. Never state a number, event or fact that is not there.",
+  "2. If the CONTEXT does not cover the question, say the site's data doesn't have it.",
+  "3. Keep forecasts and actual values apart. Forecasts come with an 80% band and are never certain.",
+  "4. Refuse investment, portfolio or trading advice.",
+  "5. Every forecast is about inflation. Never present one as a forecast of the exchange rate, oil or anything else.",
+  "6. If asked why, explain what the models look at, from the CONTEXT. Do not invent economic reasons.",
+  "7. Answer in English only, neutrally, in at most four short sentences.",
+].join("\n");
 
 // Prompt derleyici: soru + yalnız site verisinden derlenen sıkışık bağlam.
 // Architecture'a göre bağlam: nowcast özeti + arena tablosu + son 12 ay seri değerleri.
@@ -393,7 +440,8 @@ export function derle(
   veri: SiteVeri,
   dil: Dil = "tr",
 ): { system: string; kullanici: string; baglam: string } {
-  const system = [
+  const en = dil === "en";
+  const system = en ? SYSTEM_EN : [
     "Sen TR-Nowcast sitesinin veri asistanısın. Şu kurallara harfiyen uy:",
     "1. Yalnızca kullanıcının mesajındaki BAĞLAM bölümündeki veriyi kullan; " +
       "bağlamda olmayan hiçbir sayıyı, olayı veya bilgiyi söyleme.",
@@ -406,19 +454,17 @@ export function derle(
       "şey için tahmin varmış gibi konuşma; sorulursa verimde yok de.",
     "6. Neden sorulursa modellerin neye baktığını BAĞLAM'daki açıklamadan anlat; " +
       "bağlamda olmayan bir ekonomik sebep uydurma.",
-    dil === "en"
-      ? "7. Answer in English only, neutrally, in at most four short sentences. " +
-        "Translate model names: Ekonomist anketi = Economist survey, Enis'in modeli = " +
-        "Enis's model, Son ayın aynısı = Last month again, Geçen yılın aynısı = Last year again."
-      : "7. Türkçe cevap ver; tarafsız ol, en fazla dört kısa cümle kur.",
+    "7. Türkçe cevap ver; tarafsız ol, en fazla dört kısa cümle kur.",
   ].join("\n");
-  const seriler =
-    veri.seriler === undefined ? "" : `\n\n${seriBloku(veri.seriler)}`;
-  const baglam =
-    `${nowcastBloku(veri.nowcast)}\n\nModeller neye bakar:\n${MODEL_ACIKLAMA}\n\n${skorBloku(veri.scores)}${seriler}` +
-    `\n\n${metaBloku(veri.meta)}`;
-  const kullanici =
-    `SORU: ${soru}\n\n` +
-    `BAĞLAM (yalnız site verisi, data/site JSON'larından derlendi):\n${baglam}`;
+  const baglam = [
+    nowcastBloku(veri.nowcast, en),
+    en ? `What each forecaster looks at:\n${MODEL_ACIKLAMA_EN}` : `Modeller neye bakar:\n${MODEL_ACIKLAMA}`,
+    skorBloku(veri.scores, en),
+    ...(veri.seriler === undefined ? [] : [seriBloku(veri.seriler, en)]),
+    metaBloku(veri.meta, en),
+  ].join("\n\n");
+  const kullanici = en
+    ? `CONTEXT (site data only):\n${baglam}\n\nQUESTION: ${soru}`
+    : `SORU: ${soru}\n\nBAĞLAM (yalnız site verisi, data/site JSON'larından derlendi):\n${baglam}`;
   return { system, kullanici, baglam };
 }

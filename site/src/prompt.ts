@@ -458,8 +458,9 @@ export function derle(
     "3. 'Tahmin' ile 'gerçek' ayrımını koru: nowcast bir tahmindir, %80 bandıyla " +
       "ve geçmiş MAE hatasıyla anlatılır; asla kesinlik iddiasında bulunma.",
     "4. Yatırım, portföy veya alım-satım tavsiyesi istenirse vermeyi reddet.",
-    "5. Tahminlerin tamamı enflasyon içindir. Dolar kuru, petrol veya başka bir " +
-      "şey için tahmin varmış gibi konuşma; sorulursa verimde yok de.",
+    "5. Tahminlerin tamamı enflasyon içindir. Dolar kuru veya petrolün GELECEĞİ " +
+      "sorulursa verimde yok de; geçmiş aylardaki değerleri sorulursa 'Seri " +
+      "değerleri' bölümünden söyle.",
     "6. Neden sorulursa modellerin neye baktığını BAĞLAM'daki açıklamadan anlat; " +
       "bağlamda olmayan bir ekonomik sebep uydurma.",
     "7. Türkçe cevap ver; tarafsız ol, en fazla dört kısa cümle kur.",

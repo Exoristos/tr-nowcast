@@ -11,8 +11,3 @@ function para(v){const k=Math.round(Math.abs(v)*100),l=Math.floor(k/100),r=k%100
 function yap(ad,sinif,metin){const e=document.createElement(ad);if(sinif)e.className=sinif;if(metin!==undefined)e.textContent=metin;return e;}
 function cizgi(ad,o,metin){const e=document.createElementNS('http://www.w3.org/2000/svg',ad);for(const k in o)e.setAttribute(k,o[k]);if(metin!==undefined)e.textContent=metin;return e;}
 const azalt=matchMedia('(prefers-reduced-motion: reduce)');
-// Sahnelerin ortak durumu. Arayüz yazar, noktalar okur; değişince uyandir() çağrılır.
-const D={orta:null,modeller:[],secili:0,skor:VERI,kim:2,yer:VERI.g.length-1,donem:0,sira:AD.map((_,i)=>i),dusunuyor:false,oyun:{a:35,tahmin:2,acik:false,ust:6}};
-let uyandir=()=>{};
-// Geçmiş grafiğinin ölçeği: çizgiyle noktalar aynı yere otursun.
-const gecmisOlcek=()=>{const h=[...D.skor.g,...D.skor.t.flat().filter(v=>v!==null)];return {bo:Math.max(...h)*1.02,al:Math.min(0,...D.skor.t[D.kim].filter(v=>v!==null))};};

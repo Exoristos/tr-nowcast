@@ -1,18 +1,14 @@
 # DESIGN.md — TR-Nowcast görsel kimlik
 
-**Güncel yön (2026-12-26): "10.000 kuruş".** 100 lira 10.000 kuruştur. Sayfanın tamamını aynı
-10.000 nokta anlatır: madeni para olur, kareye dizilir, ihtimallere yayılır, alım gücüyle birlikte
-dökülür, geçmişin sütunlarını, tahmincilerin hatalarını ve oyunu kurar.
+**Güncel yön (2026-12-26): "Koyu ekran".** Kullanıcı üç taslak (hava durumu, koyu ekran, pazar
+tezgâhı) arasından seçti. Kasım'daki kendi terminal tasarımının sadeleşmiş, herkesin okuyabildiği hali.
 
-- **Noktalar anlam taşır, süs değildir.** Para, kare, erime ve oyunda bir nokta bir kuruştur; ihtimalde
-  bir olası sonuç, sıralamada bir ayın hatasıdır. Yeni sahne eklenirse noktanın ne olduğu metinde söylenir.
-- **Köprü:** her bölümde önce günlük dil (`.duz`), altında aynı bilginin teknik karşılığı (`.teknik`).
-- **Renk:** soğuk banknot yeşili `#dce7e0`, mürekkep `#0f211c`. Kırmızı `#c61d0f` yalnız eklenen kuruşu
-  ve seçilen tahminciyi gösterir. Zemin yalnız enflasyon yükseldiğinde `#ff6b3d`'ye ısınır (`--isi`).
-- **Yazı:** Geologica, başlıklarda keskin uç (SHRP 100).
-- **Hareket:** noktalar hedefe kendi hızıyla gider, varınca çizim durur. "Hareketi azalt" açıksa anında geçer.
-- **Kod:** `noktalar.js` motor ve sahneler, `sayfa.js` metin ve veri, `oyun.js` oyun, ortak durum `ortak.js` içindeki `D`.
-  Sahnenin yeri HTML'deki `data-sahne` kutusundan okunur; yerleşim CSS ile değişir.
+- **Merkez tek grafik:** beyaz çizgi açıklanan enflasyon, yeşil çizgi seçilen tahmincinin önceden söylediği.
+- **Köprü:** her bölümde önce günlük dil ("100 lirada 1 lira 16 kuruş"), hemen altında soluk yazıyla teknik karşılığı (`.not`).
+- **Renk:** zemin `#080d0b`, yüzey `#0f1613`, yazı `#eaf2ee`, soluk `#a9b8b1`. Tek vurgu yeşil `#37e29a`; tahmini,
+  birinciyi ve seçili olanı gösterir, süs için kullanılmaz.
+- **Yazı:** Instrument Sans. Gölge, degrade, cam efekti, büyük harfli küçük etiket yok.
+- **Çizim yalnız SVG.** WebGL/canvas denendi (`a5a4604`), kullanıcının cihazında görünmedi ve beğenilmedi; geri getirme.
 - Türkçe ve İngilizce sayfanın iskeleti aynıdır; birinde yapılan değişiklik ötekine de yapılır.
 
 Aşağısı artık kullanılmayan eski "Nihai Terminal" yönünün kaydıdır.

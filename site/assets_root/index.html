@@ -2,13 +2,14 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<title>TR-Nowcast</title>
-<meta name="description" content="Türkiye'nin aylık enflasyonunu resmî açıklamadan önce tahmin eden TR-Nowcast'in sayfası. Ziyaretçi beş ay için kendi tahminini söyler, sarı fiyat etiketini açar ve sekiz tahminciyle karşılaşır. Güncel tahmin, model sıralaması ve veriye soru sorma alanı var.">
+<title>TR-Nowcast: Fiyatlar bu ay ne kadar artıyor?</title>
+<meta name="description" content="Türkiye’nin aylık enflasyon tahmini, resmî açıklamadan önce. Her sayı iki dilde: 100 liralık alışverişte kaç lira ettiği ve teknik karşılığı.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&display=swap">
 <meta property="og:type" content="website">
-<meta property="og:title" content="TR-Nowcast: Önce sen söyle">
-<meta property="og:description" content="Enflasyonu sen tahmin et, sonra etiketi aç ve sekiz tahminciyle karşılaş.">
+<meta property="og:title" content="Fiyatlar bu ay ne kadar artıyor?">
+<meta property="og:description" content="Aylık enflasyon tahmini, hem pazar diliyle hem rapor diliyle.">
 <meta property="og:url" content="https://exoristos.dev/tr-nowcast/">
 <meta property="og:locale" content="tr_TR">
 <meta property="og:image" content="https://exoristos.dev/tr-nowcast/onizleme.png">
@@ -20,39 +21,61 @@
 <link rel="stylesheet" href="stil.css">
 </head>
 <body>
-<header><a href="https://exoristos.dev/">exoristos</a><nav aria-label="Ana menü"><a href="#simdi">Bu ayın tahmini</a><a href="#sira">Sıralama</a><a href="#sor">Veriye sor</a><a href="en/" lang="en" hreflang="en">English</a></nav></header>
+<header><a href="https://exoristos.dev/">exoristos</a><nav aria-label="Ana menü"><a href="#modelBolum">Modeller</a><a href="#gecmis">Geçmiş</a><a href="#oyun">Sen dene</a><a href="#sor">Soru sor</a><a href="en/" lang="en" hreflang="en">English</a></nav></header>
 <main>
-<section id="oyun" aria-labelledby="b">
-<div class="ust"><h1 id="b">Önce sen söyle.</h1><p id="soru">Fiyatlar bir sonraki ay yüzde kaç artacak? Etiketi yukarı aşağı sürükle, sonra aç.</p></div>
-<div id="sahne"><canvas id="c" role="img" aria-label="Aylık enflasyon çizgisi. Sonrası sarı etiketin altında kapalı."></canvas>
-<div id="etiket"><i></i><p id="ay"></p><p class="fiyat" id="tahmin"></p><p id="alt">senin tahminin</p></div></div>
-<div class="kumanda"><label for="g">Tahminin</label><input id="g" type="range" min="0" max="15" step="0.1" value="2"><button id="ac" type="button">Etiketi aç</button><p id="sonuc" aria-live="polite"></p></div>
+<section id="simdi" aria-labelledby="b">
+<h1 id="b">Bu ay fiyatlar ne kadar artıyor?</h1>
+<div class="yaprak"><i class="s"></i><i class="p"></i>
+<div class="oku pazar"><h2>Pazarda</h2><p class="cumle" id="pazarCumle">Tahmin yükleniyor.</p>
+<div class="hesap"><label for="harca">Ayda ne kadar harcıyorsun?</label><div><input id="harca" type="text" inputmode="numeric" autocomplete="off" value="20.000"><span>lira</span></div><output id="fark" for="harca"></output></div></div>
+<div class="ortak"><p class="rakam" id="sayi"></p><p>Yüzde demek, yüz lirada demek. İki taraf aynı sayıyı okur.</p></div>
+<div class="oku rapor"><h2>Raporda</h2><p class="cumle" id="raporCumle"></p>
+<dl class="kunye"><div><dt>Modellerin aralığı</dt><dd id="aralik"></dd></div><div><dt>Tutarsa yıllık</dt><dd id="yillik"></dd></div><div><dt>Tahmin günü</dt><dd id="kesit"></dd></div></dl></div>
+</div>
 </section>
 
-<section id="simdi"><h2>Makineler bu ay ne diyor?</h2>
-<div class="buyuk"><div class="etiket2"><i></i><p id="hAy">Yükleniyor</p><p class="fiyat" id="hSayi"></p><p id="hAlt"></p></div>
-<div><ul id="hList" aria-label="Modellerin tahminleri"></ul><p id="hNot"></p></div></div>
+<section id="modelBolum"><h2 id="modelBas">Her model ayrı cevap veriyor.</h2>
+<p class="giris">Üstteki sayı, cevapların tam ortasındaki. Bir modele dokun, nasıl düşündüğünü gör.</p>
+<div class="iki"><div><ul id="modeller"></ul><div class="olcek" aria-hidden="true"><div></div><div id="olcek"></div></div><p class="aciklik">Siyah işaret modelin tahmini, ince çizgi hepsinin ortası. Şerit, gerçeğin on aydan yaklaşık sekizinde içinde kalması beklenen aralık. <span id="hNot"></span></p></div>
+<div class="ustuste dikey" aria-live="polite"><i class="s"></i><i class="p"></i><div><h3 id="mAd"></h3><p id="mPazar"></p></div><div><b id="mSayi"></b><span id="mPara"></span></div><div><p id="mRapor"></p><p id="mBant"></p></div></div></div>
+</section>
+
+<section id="gecmis"><h2>Tahmin sarı, gerçek pembe.</h2>
+<p class="giris">İkisinin örtüştüğü yer turuncu. Sarı taşıyorsa tahmin fazla, pembe taşıyorsa az kalmış.</p>
+<div class="sec" id="kimler" role="group" aria-label="Tahminci"></div>
+<ul class="lejant"><li><i class="sariz"></i>Tahmin edilen</li><li><i class="pembez"></i>Gerçekleşen</li><li><i class="turuncuz"></i>Tutan kısım</li></ul>
+<svg id="gecmisCizim" role="img" aria-label="2019’dan beri her ayın enflasyon tahmini ve gerçekleşen değeri. Aylar alttaki sürgüyle tek tek okunur."></svg>
+<input id="ayKaydir" type="range" min="0" max="94" step="1" value="94" aria-label="Ay seç">
+<div class="ustuste yanyana"><i class="s"></i><i class="p"></i><div><p id="gPazar"></p></div><div id="gAy"></div><div><p id="gRapor"></p></div></div>
+</section>
+
+<section id="oyun"><h2>Bir de sen tahmin et.</h2>
+<p class="giris">Beş gerçek ay. Sarı sütunu sürükle, sonra ne olduğuna bak.</p>
+<div class="iki"><div id="sahne"><svg id="oyunCizim" role="img" aria-label="Önceki aylar siyah sütun, senin tahminin sarı sütun."></svg></div>
+<div class="pano"><div><h3 id="oyunAy"></h3><p class="rakam" id="tahmin"></p></div><div><label for="g">Tahminin, 100 lirada kaç lira</label><input id="g" type="range" min="0" max="15" step="0.1" value="2"></div><p id="sonuc" aria-live="polite"></p><button id="ac" type="button">Ne olduğunu göster</button><ol id="yaris"></ol></div></div>
 </section>
 
 <section id="sira"><h2 id="siraBas">En iyi tahminci hâlâ insan.</h2>
-<div class="yan"><p>Sekiz tahminci aynı ayları, sonrasını görmeden tahmin etti. Sayı, ortalama kaç puan yanıldıkları. <span id="siraNot">Ekonomist anketi iki dönemde de önde.</span></p>
-<div class="sec" role="group" aria-label="Dönem"><button type="button" data-n="0" aria-pressed="true">2019'dan beri</button><button type="button" data-n="24" aria-pressed="false">Son 24 ay</button></div></div>
-<ol id="tablo"></ol>
+<p class="giris">Hepsi aynı ayları, sonrasını görmeden tahmin etti. Az yanılan üstte.</p>
+<div class="sec" id="donem" role="group" aria-label="Dönem"><button type="button" class="sade" data-n="0" aria-pressed="true">2019’dan beri</button><button type="button" class="sade" data-n="24" aria-pressed="false">Son 24 ay</button></div>
+<table><thead><tr><th scope="col">Tahminci</th><th class="cubuk" aria-hidden="true"></th><th scope="col" class="pz">100 lirada yanılma</th><th scope="col" class="rp">Ortalama hata (MAE)</th><th scope="col" class="rp">Büyük hataya duyarlı (RMSE)</th><th scope="col" class="rp">%80 bandı tutma</th></tr></thead><tbody id="tablo"></tbody></table>
 </section>
 
-<section id="kural"><h2>Kopya çekmek neden mümkün değil?</h2>
-<div class="uc"><div><h3>Gelecek kapalı</h3><p>Geçmiş bir ay tahmin edilirken sonrası modele verilmez. Senin az önce oynadığın gibi.</p></div>
-<div><h3>Aynı gün açıklanan sayılmaz</h3><p>TÜİK gıda endeksi enflasyonla aynı gün çıkar, kullanmak kopya olurdu. Yerine FAO gıda fiyatları var.</p></div>
-<div><h3>Her şey açık</h3><p>Kod ve veri akışı GitHub'da. Tek şüphe payı: Chronos-2 ve TimesFM hazır modeller, eğitilirken bu yılları görmüş olabilirler.</p></div></div>
+<section id="kural"><h2>Geçmişi bilip tahmin etmek kolay olurdu.</h2>
+<div class="yaprak"><i class="s"></i><i class="p"></i>
+<div><h3>Geleceği gördüler mi?</h3><p>Hayır. Her ay, o gün elde ne varsa onunla tahmin edildi. Az önce senin yaptığın gibi.</p><p>Genişleyen pencereli geriye dönük sınama. Kesit, ay sonundan 2 gün sonra; her seri kendi yayın gecikmesine göre kırpılır.</p></div>
+<div><h3>Neden dünya gıda fiyatı?</h3><p>Türkiye gıda fiyatı enflasyonla aynı gün açıklanıyor. Onu kullanmak, cevaba bakmak olurdu.</p><p>TÜFE gıda alt endeksi hedefle eşzamanlı yayımlanır. Yerine FAO gıda endeksi, 2 ay gecikmeyle girer.</p></div>
+<div><h3>Şüphe payı var mı?</h3><p>Var. İki hazır yapay zekâ, eğitilirken bu yılları görmüş olabilir.</p><p>Chronos-2 ve TimesFM ön eğitim verisi sınama dönemiyle örtüşebilir. Skorları bu kayıtla okunmalı.</p></div>
+</div>
 </section>
 
-<section id="sor"><h2>Veriye sor.</h2>
-<form id="f"><label for="q">Sorun</label><div><input id="q" type="text" maxlength="300" autocomplete="off" placeholder="Hangi model en iyi?"><button>Sor</button></div></form>
-<p class="ornek"><button type="button">Bu ayın tahmini neden bu?</button><button type="button">Hangi model en iyi?</button></p>
+<section id="sor"><h2>Aklına takılanı sor.</h2>
+<form id="f"><label for="q">Sorun</label><div><input id="q" type="text" maxlength="300" autocomplete="off" placeholder="Bu ayın tahmini neden bu?"><button>Sor</button></div></form>
+<p class="ornek"><button type="button" class="sade">Bu ayın tahmini neden bu?</button><button type="button" class="sade">Hangi model en iyi?</button><button type="button" class="sade">Dolar geçen ay ortalama kaçtı?</button></p>
 <p id="cevap" aria-live="polite"></p>
 </section>
 </main>
-<footer><p>TR-Nowcast'i <a href="https://exoristos.dev/">Enis Erdoğan</a> yaptı. Yatırım tavsiyesi değildir. Diğer işi: <a href="https://exoristos.dev/coolroute/">CoolRoute</a></p><p>Veri: TCMB EVDS, TÜİK, FRED, FAO. <a href="https://github.com/Exoristos/tr-nowcast">Kaynak kod</a></p></footer>
+<footer><p>TR-Nowcast’i <a href="https://exoristos.dev/">Enis Erdoğan</a> yaptı. Yatırım tavsiyesi değildir. Diğer işi: <a href="https://exoristos.dev/coolroute/">CoolRoute</a></p><p>Veri: TCMB EVDS, TÜİK, FRED, FAO. <a href="https://github.com/Exoristos/tr-nowcast">Kaynak kod</a></p></footer>
 <script src="veri.js"></script>
 <script src="ortak.js"></script>
 <script src="oyun.js"></script>

@@ -1,10 +1,16 @@
 # DESIGN.md — TR-Nowcast görsel kimlik
 
-**Güncel yön (2026-12-24): "Önce sen söyle".** Sarı fiyat etiketi ve büyük, dar Archivo
-rakamlar. Kağıt `#fbfaf6`, mürekkep `#17140c`, etiket sarısı `#ffd60a`, gerçekleşen değer
-kırmızısı `#d9001b`. Tek sayfa her ekranda çalışır. 1300 pikselin altında tahminci adları
-kısalır, 960'ın altında etiket açılınca tamamen çekilir ki adların üstünü örtmesin.
-Kaynak: `site/assets_root/stil.css`.
+**Güncel yön (2026-12-26): "Aynı sayı, iki okuma".** Yüzde, yüz lirada demektir: %1,16 ile
+"100 lirada 1 lira 16 kuruş" aynı sayıdır. Sayfa uzmanla hiç bilmeyeni bu ortak sayıda buluşturur;
+hiçbir bölüm ikisinden yalnız birine konuşmaz.
+
+- **Renk:** pazar etiketi sarısı `#ffd23a` (günlük dil), ekonomi gazetesi pembesi `#ffa6c4` (teknik dil).
+  Üst üste bindikleri yer `multiply` ile turuncu `#ff892d` olur: ortak sayı, ortak soru.
+  Grafiklerde sarı tahmin, pembe gerçekleşen, turuncu tutan kısımdır; lejant bunu söyler.
+- **Yazı:** Anek Latin, 400-800. Zemin `#fffcfd`, mürekkep `#24101b`. Gölge, degrade, simge yok.
+- **Kural:** yeni bir teknik bilgi eklenirse yanına günlük dildeki karşılığı da yazılır, tersi de.
+- Türkçe ve İngilizce sayfanın iskeleti aynıdır; birinde yapılan değişiklik ötekine de yapılır.
+- Kaynak: `site/assets_root/stil.css`. Önceki yön ("Önce sen söyle", sarı fiyat etiketi) git geçmişinde: `2bda250`.
 
 Aşağısı artık kullanılmayan eski "Nihai Terminal" yönünün kaydıdır.
 

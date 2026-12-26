@@ -2,13 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>TR-Nowcast</title>
-<meta name="description" content="TR-Nowcast estimates Turkey's monthly inflation before the official release. Visitors guess five months, lift a yellow price tag and meet eight forecasters. Current forecast, model ranking and a box to ask the data.">
+<title>TR-Nowcast: How much are prices rising this month?</title>
+<meta name="description" content="A forecast of Turkey’s monthly inflation, before the official figure. Every number is told twice: in lira on 100 lira of shopping, and in technical terms.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&display=swap">
 <meta property="og:type" content="website">
-<meta property="og:title" content="TR-Nowcast: You go first">
-<meta property="og:description" content="Guess Turkey's inflation, lift the tag and meet eight forecasters.">
+<meta property="og:title" content="How much are prices rising this month?">
+<meta property="og:description" content="Turkey’s monthly inflation forecast, in the language of the market stall and of the report.">
 <meta property="og:url" content="https://exoristos.dev/tr-nowcast/en/">
 <meta property="og:locale" content="en_US">
 <meta property="og:image" content="https://exoristos.dev/tr-nowcast/onizleme-en.png">
@@ -20,39 +21,61 @@
 <link rel="stylesheet" href="../stil.css">
 </head>
 <body>
-<header><a href="https://exoristos.dev/en/">exoristos</a><nav aria-label="Main menu"><a href="#simdi">This month</a><a href="#sira">Ranking</a><a href="#sor">Ask the data</a><a href="../" lang="tr" hreflang="tr">Türkçe</a></nav></header>
+<header><a href="https://exoristos.dev/">exoristos</a><nav aria-label="Main menu"><a href="#modelBolum">Models</a><a href="#gecmis">Track record</a><a href="#oyun">Your turn</a><a href="#sor">Ask</a><a href="../" lang="tr" hreflang="tr">Türkçe</a></nav></header>
 <main>
-<section id="oyun" aria-labelledby="b">
-<div class="ust"><h1 id="b">You go first.</h1><p id="soru">By how many percent will prices rise next month in Turkey? Drag the tag up or down, then lift it.</p></div>
-<div id="sahne"><canvas id="c" role="img" aria-label="Line of monthly inflation. What comes next is hidden under the yellow tag."></canvas>
-<div id="etiket"><i></i><p id="ay"></p><p class="fiyat" id="tahmin"></p><p id="alt">your guess</p></div></div>
-<div class="kumanda"><label for="g">Your guess</label><input id="g" type="range" min="0" max="15" step="0.1" value="2"><button id="ac" type="button">Lift the tag</button><p id="sonuc" aria-live="polite"></p></div>
+<section id="simdi" aria-labelledby="b">
+<h1 id="b">How much are prices rising this month?</h1>
+<div class="yaprak"><i class="s"></i><i class="p"></i>
+<div class="oku pazar"><h2>At the market</h2><p class="cumle" id="pazarCumle">Loading the forecast.</p>
+<div class="hesap"><label for="harca">How much do you spend a month?</label><div><input id="harca" type="text" inputmode="numeric" autocomplete="off" value="20,000"><span>lira</span></div><output id="fark" for="harca"></output></div></div>
+<div class="ortak"><p class="rakam" id="sayi"></p><p>Percent means per hundred lira. Both sides read the same number.</p></div>
+<div class="oku rapor"><h2>In the report</h2><p class="cumle" id="raporCumle"></p>
+<dl class="kunye"><div><dt>Range of models</dt><dd id="aralik"></dd></div><div><dt>Yearly, if it holds</dt><dd id="yillik"></dd></div><div><dt>Forecast made</dt><dd id="kesit"></dd></div></dl></div>
+</div>
 </section>
 
-<section id="simdi"><h2>What do the machines say?</h2>
-<div class="buyuk"><div class="etiket2"><i></i><p id="hAy">Loading</p><p class="fiyat" id="hSayi"></p><p id="hAlt"></p></div>
-<div><ul id="hList" aria-label="Forecasts by model"></ul><p id="hNot"></p></div></div>
+<section id="modelBolum"><h2 id="modelBas">Every model gives its own answer.</h2>
+<p class="giris">The number above is the one in the middle. Tap a model to see how it thinks.</p>
+<div class="iki"><div><ul id="modeller"></ul><div class="olcek" aria-hidden="true"><div></div><div id="olcek"></div></div><p class="aciklik">The black mark is the forecast, the thin line the middle of them all. The strip is where the real figure should land in about eight months out of ten. <span id="hNot"></span></p></div>
+<div class="ustuste dikey" aria-live="polite"><i class="s"></i><i class="p"></i><div><h3 id="mAd"></h3><p id="mPazar"></p></div><div><b id="mSayi"></b><span id="mPara"></span></div><div><p id="mRapor"></p><p id="mBant"></p></div></div></div>
+</section>
+
+<section id="gecmis"><h2>Forecast in yellow, reality in pink.</h2>
+<p class="giris">Where they overlap is orange. Yellow sticking out means the forecast was too high, pink means too low.</p>
+<div class="sec" id="kimler" role="group" aria-label="Forecaster"></div>
+<ul class="lejant"><li><i class="sariz"></i>Forecast</li><li><i class="pembez"></i>Actual</li><li><i class="turuncuz"></i>The part it got right</li></ul>
+<svg id="gecmisCizim" role="img" aria-label="Monthly inflation forecasts and actual values since 2019. Use the slider below to read each month."></svg>
+<input id="ayKaydir" type="range" min="0" max="94" step="1" value="94" aria-label="Pick a month">
+<div class="ustuste yanyana"><i class="s"></i><i class="p"></i><div><p id="gPazar"></p></div><div id="gAy"></div><div><p id="gRapor"></p></div></div>
+</section>
+
+<section id="oyun"><h2>Now you try.</h2>
+<p class="giris">Five real months. Drag the yellow column, then see what happened.</p>
+<div class="iki"><div id="sahne"><svg id="oyunCizim" role="img" aria-label="Earlier months are black columns, your guess is the yellow column."></svg></div>
+<div class="pano"><div><h3 id="oyunAy"></h3><p class="rakam" id="tahmin"></p></div><div><label for="g">Your guess, in lira per 100</label><input id="g" type="range" min="0" max="15" step="0.1" value="2"></div><p id="sonuc" aria-live="polite"></p><button id="ac" type="button">Show what happened</button><ol id="yaris"></ol></div></div>
 </section>
 
 <section id="sira"><h2 id="siraBas">The best forecaster is still human.</h2>
-<div class="yan"><p>Eight forecasters guessed the same months without seeing what came next. The number is how many points they missed by on average. <span id="siraNot">The economist survey leads in both periods.</span></p>
-<div class="sec" role="group" aria-label="Period"><button type="button" data-n="0" aria-pressed="true">Since 2019</button><button type="button" data-n="24" aria-pressed="false">Last 24 months</button></div></div>
-<ol id="tablo"></ol>
+<p class="giris">They all forecast the same months without seeing what came next. Smallest miss on top.</p>
+<div class="sec" id="donem" role="group" aria-label="Period"><button type="button" class="sade" data-n="0" aria-pressed="true">Since 2019</button><button type="button" class="sade" data-n="24" aria-pressed="false">Last 24 months</button></div>
+<table><thead><tr><th scope="col">Forecaster</th><th class="cubuk" aria-hidden="true"></th><th scope="col" class="pz">Miss per 100 lira</th><th scope="col" class="rp">Average error (MAE)</th><th scope="col" class="rp">Weighs big misses (RMSE)</th><th scope="col" class="rp">Inside 80% band</th></tr></thead><tbody id="tablo"></tbody></table>
 </section>
 
-<section id="kural"><h2>Why can't they cheat?</h2>
-<div class="uc"><div><h3>The future is covered</h3><p>When a past month is forecast, nothing after it is given to the model. Just like the game you played.</p></div>
-<div><h3>Same-day data doesn't count</h3><p>The official food index comes out on the same day as inflation, so using it would be cheating. FAO food prices take its place.</p></div>
-<div><h3>Everything is open</h3><p>The code and data are on GitHub. One doubt remains: Chronos-2 and TimesFM are ready-made models and may have seen these years in training.</p></div></div>
+<section id="kural"><h2>Knowing the past would make this easy.</h2>
+<div class="yaprak"><i class="s"></i><i class="p"></i>
+<div><h3>Did they see the future?</h3><p>No. Each month was forecast with only what was available that day. Just as you did a moment ago.</p><p>Expanding-window backtest. Cutoff is 2 days after month end; each series is trimmed by its own publication lag.</p></div>
+<div><h3>Why world food prices?</h3><p>Turkish food prices come out on the same day as inflation. Using them would be peeking at the answer.</p><p>The CPI food sub-index is released with the target. The FAO food index stands in, at a 2-month lag.</p></div>
+<div><h3>Any room for doubt?</h3><p>Yes. The two ready-made AIs may have seen these years while they were trained.</p><p>Chronos-2 and TimesFM pretraining data may overlap the test period. Read their scores with that caveat.</p></div>
+</div>
 </section>
 
-<section id="sor"><h2>Ask the data.</h2>
-<form id="f"><label for="q">Your question</label><div><input id="q" type="text" maxlength="300" autocomplete="off" placeholder="Which model is best?"><button>Ask</button></div></form>
-<p class="ornek"><button type="button">Why this forecast?</button><button type="button">Which model is best?</button></p>
+<section id="sor"><h2>Ask what is on your mind.</h2>
+<form id="f"><label for="q">Your question</label><div><input id="q" type="text" maxlength="300" autocomplete="off" placeholder="Why is this month’s forecast what it is?"><button>Ask</button></div></form>
+<p class="ornek"><button type="button" class="sade">Why is this month’s forecast what it is?</button><button type="button" class="sade">Which model is best?</button><button type="button" class="sade">What was the average dollar rate last month?</button></p>
 <p id="cevap" aria-live="polite"></p>
 </section>
 </main>
-<footer><p>TR-Nowcast was made by <a href="https://exoristos.dev/en/">Enis Erdoğan</a> . Not investment advice. See also: <a href="https://exoristos.dev/coolroute/en/">CoolRoute</a></p><p>Data: CBRT EVDS, TurkStat, FRED, FAO. <a href="https://github.com/Exoristos/tr-nowcast">Source code</a></p></footer>
+<footer><p>TR-Nowcast is made by <a href="https://exoristos.dev/">Enis Erdoğan</a>. Not investment advice. Also: <a href="https://exoristos.dev/coolroute/">CoolRoute</a></p><p>Data: CBRT EVDS, TurkStat, FRED, FAO. <a href="https://github.com/Exoristos/tr-nowcast">Source code</a></p></footer>
 <script src="../veri.js"></script>
 <script src="../ortak.js"></script>
 <script src="../oyun.js"></script>

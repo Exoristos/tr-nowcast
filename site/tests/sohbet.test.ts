@@ -42,6 +42,13 @@ describe("dolar ve petrol tahmini yok", () => {
   });
 });
 
+describe("seri adları", () => {
+  it("dolar serisi bağlamda okunur adla geçer", () => {
+    const v = { ...veri, seriler: [{ series: "usd_try_gunluk", unit: "TL", points: [["2026-11-01", 50.12]] as [string, number][] }] };
+    expect(derle("x", v).baglam).toContain("Dolar kuru aylık ortalaması, 1 dolar kaç TL, son 12 ay: 2026-11:50.12");
+  });
+});
+
 describe("dil", () => {
   it("soru dili sayfa dilinden önce gelir", () => {
     expect(dilBul("Hangi model en iyi?", "en")).toBe("tr");

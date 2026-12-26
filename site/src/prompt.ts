@@ -367,7 +367,7 @@ function nowcastBloku(n: NowcastVeri, en: boolean): string {
       ? "Yıllık türetme: yok"
       : `Yıllık türetme: ${fmt(y.point)}% ` +
         `(bant ${fmt(y.lower)}–${fmt(y.upper)}; temel: ${y.temel})`;
-  return `Hedef ay: ${n.target_month} (veri kesiti: ${n.cutoff_date})\n` +
+  return `Hedef ay ("bu ay"): ${n.target_month} (veri kesiti: ${n.cutoff_date})\n` +
     `Aylık TÜFE (enflasyon) tahminleri, aylık %. Dolar kuru veya petrol tahmini DEĞİLDİR:\n${satirlar}\n${yillik}`;
 }
 
@@ -397,6 +397,14 @@ const SERI_EN: Record<string, string> = {
   tufe_beklenti_pka: "Economist survey, expected monthly CPI inflation, %",
 };
 
+const SERI_TR: Record<string, string> = {
+  turkiye_tufe_aylik_yuzde: "Gerçekleşen aylık enflasyon (TÜFE), %",
+  usd_try_gunluk: "Dolar kuru aylık ortalaması, 1 dolar kaç TL",
+  brent_gunluk: "Brent petrol aylık ortalaması, varil başına dolar",
+  fao_gida_endeks: "FAO dünya gıda fiyat endeksi",
+  tufe_beklenti_pka: "Ekonomist anketinin aylık enflasyon beklentisi, %",
+};
+
 function seriBloku(seriler: SeriVeri[], en: boolean): string {
   const satirlar = seriler
     .map((s) => {
@@ -406,7 +414,7 @@ function seriBloku(seriler: SeriVeri[], en: boolean): string {
         .join(", ");
       return en
         ? `- ${SERI_EN[s.series] ?? s.series}, last 12 months: ${degerler || "no values"}`
-        : `- ${s.series} (${s.unit}), son 12 ay: ${degerler || "değer yok"}`;
+        : `- ${SERI_TR[s.series] ?? `${s.series} (${s.unit})`}, son 12 ay: ${degerler || "değer yok"}`;
     })
     .join("\n");
   return `${en ? "Series values (past months that happened, not forecasts)" : "Seri değerleri (gerçekleşmiş geçmiş aylar, tahmin değil)"}:\n${satirlar}`;

@@ -117,7 +117,8 @@ function erimeYaz(p){
   $('#erTeknik').textContent=EN?`What cost 100 lira now costs ${binlik(Math.round(e))}. Cumulative CPI ${binlik(Math.round(e-100))}%.`:`O gün 100 lira olan şey şimdi ${binlik(Math.round(e))} lira. Birikimli TÜFE %${binlik(Math.round(e-100))}.`;
 }
 function adim(t){
-  kare=0;const an=t/1000,dt=Math.min(.05,an-zaman||.016);zaman=an;
+  // Ölçü gelmeden çizmek 0/0 üretir ve noktalar bir daha geri dönmez.
+  kare=0;if(!W||!H)return;const an=t/1000,dt=Math.max(0,Math.min(.05,an-zaman||.016));zaman=an;
   const s=sec(),R=s.e.getBoundingClientRect(),b2=s.bolum.getBoundingClientRect(),p=Math.max(0,Math.min(1,-b2.top/Math.max(1,b2.height-H)));aktif=s.ad;
   // Para gelirken bir tur atar, sonra durur; sayfa kaydıkça yine döner.
   const hedefD=-.42+Math.max(0,scrollY/H)*1.8;donus+=(hedefD-donus)*(azalt.matches?1:1-Math.exp(-dt*1.7));
@@ -140,8 +141,8 @@ uyandir=()=>{sonIs=performance.now()/1000;iste();};
 // Oyunda gerçek değer yukarıdan yağsın diye noktaları önce ekranın üstüne taşır.
 D.yagmur=()=>{const e=$('[data-sahne=oyun]').getBoundingClientRect(),ad=e.width/12;for(let i=N;i<T;i++){x[i]=e.left+(11+r1[i]*.86)*ad;y[i]=-20-r2[i]*H*.9;o[i]=1;b[i]=4;k[i]=1;}uyandir();};
 function boy(){W=tuval.clientWidth;H=tuval.clientHeight;dpr=Math.min(2,devicePixelRatio||1);tuval.width=W*dpr;tuval.height=H*dpr;if(ilk&&W){ilk=false;for(let i=0;i<T;i++){x[i]=W*(r1[i]*1.4-.2);y[i]=H*(r2[i]*1.4-.2);b[i]=1.6;}}uyandir();}
-new ResizeObserver(boy).observe(tuval);addEventListener('scroll',uyandir,{passive:true});document.addEventListener('visibilitychange',uyandir);
-const dokun=e=>{fx=e.clientX;fy=e.clientY;fg=azalt.matches?0:1;bakX=fx/W-.5;bakY=fy/H-.5;uyandir();};
+new ResizeObserver(boy).observe(tuval);boy();addEventListener('scroll',uyandir,{passive:true});document.addEventListener('visibilitychange',uyandir);
+const dokun=e=>{if(!W||!H)return;fx=e.clientX;fy=e.clientY;fg=azalt.matches?0:1;bakX=fx/W-.5;bakY=fy/H-.5;uyandir();};
 addEventListener('pointermove',dokun,{passive:true});addEventListener('pointerdown',dokun,{passive:true});
 }else document.documentElement.classList.add('tuvalsiz');
 }
